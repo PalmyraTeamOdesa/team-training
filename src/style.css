@@ -415,3 +415,9 @@ input[type=range]{accent-color:var(--acc);min-height:32px;height:32px;touch-acti
 .fcchk{width:24px;height:24px;border-radius:12px;border:1.5px solid var(--bd2);display:grid;place-items:center;flex:none}
 .fclog.on .fcchk{background:var(--acc);border-color:var(--acc);color:#0B0F1A}
 .leaflet-tile.fdark,.fdark{filter:invert(1) hue-rotate(185deg) brightness(.82) contrast(.92) saturate(.55)}
+
+/* ===== auth password toggle ===== */
+.pwbox{position:relative}
+.pwbox .inp{padding-right:48px}
+.pwtog{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:none;color:var(--tx2);display:grid;place-items:center;padding:0;cursor:pointer}
+.pwtog:focus-visible{outline:2px solid var(--acc);outline-offset:-2px;border-radius:10px}
