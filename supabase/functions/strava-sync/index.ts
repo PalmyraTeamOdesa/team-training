@@ -192,8 +192,24 @@ async function enrich(token: string, a: any) {
 // deno-lint-ignore no-explicit-any
 function isPlaceholder(l: any) {
   if (l.external_id || l.file_path || l.source === "file" || l.source === "strava" || l.source === "garmin" || l.source === "board") return false;
+  // a skipped day can still be filled from Strava (existing «Підтягнути зі Strava» behaviour)
   if (l.status === "skipped") return true;
+  // the athlete already edited this row — never treat it as empty, even if they cleared numbers
+  if (l.edited_by_user) return false;
   return !(l.duration_min > 0) && !(+l.distance > 0) && !l.avg_power && !l.np && !l.avg_hr && !l.max_hr && !(l.tss > 0) && !(l.kcal > 0);
+}
+// If we ever update an existing Strava row, copy only fields the athlete did not edit.
+// Current store() still skips updates of already-imported activities; this is the guard for any later upsert.
+// deno-lint-ignore no-explicit-any
+function mergeStrava(existing: any, incoming: any) {
+  if (!existing?.edited_by_user) return incoming;
+  const edited = new Set(existing.edited_fields || []);
+  const out = { ...incoming };
+  for (const f of edited) if (f in existing) (out as any)[f] = existing[f];
+  out.edited_by_user = true;
+  out.edited_fields = existing.edited_fields;
+  out.edited_at = existing.edited_at;
+  return out;
 }
 // local midnight..midnight of `day` in the client's timezone (IANA name, else fixed offset in minutes) as epoch seconds
 function tzOffsetMin(tz: string, atMs: number) {
@@ -232,14 +248,16 @@ async function store(db: SupabaseClient, uid: string, acts: any[], source: Sourc
   let imported = 0, skipped = 0, filled = 0, rateLimited = false;
   if (rows.length) {
     const days = [...new Set(rows.map((x) => x.r.day))].sort();
-    const { data: ex } = await db.from("workout_logs").select("id,day,sport,title,started_at,duration_min,distance,avg_power,np,avg_hr,max_hr,tss,kcal,external_id,file_path,source,workout_id,status").eq("athlete_id", uid).gte("day", days[0]).lte("day", days[days.length - 1]);
+    const { data: ex } = await db.from("workout_logs").select("id,day,sport,title,started_at,duration_min,distance,avg_power,np,avg_hr,max_hr,tss,kcal,external_id,file_path,source,workout_id,status,edited_by_user,edited_fields,edited_at").eq("athlete_id", uid).gte("day", days[0]).lte("day", days[days.length - 1]);
     const have = ex || [];
     const { data: plans } = await db.from("plan_weeks").select("week_start,days").eq("athlete_id", uid).in("week_start", [...new Set(days.map((d) => weekStart(d).ws))]);
     for (const { a, r: r0 } of rows) {
       let r = r0;
       const t = Date.parse(r.started_at);
       const same = have.find((l) => l.external_id === r.external_id);
-      if (same) { skipped++; note(a, "imported", null, same.id); continue; }
+      // already imported: do not overwrite. If the athlete edited the row, keep their values even if a future
+      // change starts upserting (ignoreDuplicates is currently true; mergeStrava is the safety net).
+      if (same) { skipped++; note(a, same.edited_by_user ? "imported" : "imported", same.edited_by_user ? "kept_user_edits" : null, same.id); continue; }
       const near = have.find((l) => l.started_at && Math.abs(Date.parse(l.started_at) - t) <= 300_000 && (!l.duration_min || Math.abs(l.duration_min - r.duration_min) <= Math.max(5, l.duration_min * 0.15)));
       // an empty placeholder (missed / metric-less record) on that day is filled instead of reported as a duplicate; real data is never touched
       const ph = near ? (isPlaceholder(near) ? near : null) : have.find((l) => l.day === r.day && l.sport === r.sport && isPlaceholder(l));
@@ -254,6 +272,9 @@ async function store(db: SupabaseClient, uid: string, acts: any[], source: Sourc
       // deno-lint-ignore no-explicit-any
       const it = pw && Array.isArray(pw.days) ? ((pw.days as any[]).find((d) => d && d.i === i) || (pw.days as any[])[i])?.items?.find((x: any) => x && x.sport === r.sport && x.w) : null;
       const planW = it && !have.some((l) => l.day === r.day && l.status === "done" && l.workout_id === it.w) ? it.w : null;
+      if (ph && ph.edited_by_user && ph.status !== "skipped") {
+        skipped++; note(a, "skipped", "kept_user_edits", ph.id); continue;
+      }
       if (ph) {
         // UPDATE only (no INSERT → no notification trigger); keeps id, workout_id/plan link, title, note, rpe
         // deno-lint-ignore no-unused-vars

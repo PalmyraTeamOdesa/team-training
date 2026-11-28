@@ -41,7 +41,9 @@ function todayView(){
  else{
   const done=isDone(pid,0,TODAY),sk=isSkip(pid,0,TODAY);
   h+=`<div class="s12"><div class="over">Тренування на сьогодні</div>${workoutCard(d,pid,0,true)}`;
-  if(done)h+=`<div class="card"><div class="success"><div class="okcircle">${ic('check',28)}</div><div class="t16">Тренування зараховано</div>${stravaTag(logsOn(dayIso(0,TODAY),pid).find(l=>l.status==='done'&&isStravaLog(l)),true)}<div class="t14 sec">Тренер побачить його у вашому звіті</div><button class="btn t" onclick="undoDay(this,0,${TODAY})">Скасувати</button></div></div>`;
+  if(done){const dl=logsOn(dayIso(0,TODAY),pid).find(l=>l.status==='done');
+   h+=`<div class="card"><div class="success"><div class="okcircle">${ic('check',28)}</div><div class="t16">Тренування зараховано</div>${stravaTag(dl&&isStravaLog(dl)?dl:logsOn(dayIso(0,TODAY),pid).find(l=>l.status==='done'&&isStravaLog(l)),true)}<div class="t14 sec">Тренер побачить його у вашому звіті</div>
+   <div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px">${dl?`<button class="btn s" style="width:auto" onclick="logOpen(${dl.id})">Переглянути</button><button class="btn s" style="width:auto" onclick="openEditLog(${dl.id})">Редагувати</button>`:''}<button class="btn t" style="width:auto" onclick="undoDay(this,0,${TODAY})">Скасувати</button></div></div></div>`}
   else if(sk)h+=`<div class="note">${ic('info',20)}<span>Пропущено: ${esc(sk)}. Тренер отримав сповіщення.</span></div><button class="btn t" style="align-self:center" onclick="undoDay(this,0,${TODAY})">Скасувати пропуск</button><button class="btn t" style="align-self:center" onclick="stravaDay(this,'${dayIso(0,TODAY)}')">${ic('download',18)} Підтягнути зі Strava</button>`;
   else h+=`<button class="btn p" onclick="openLog(0,${TODAY})">${ic('check',20)} Виконано</button><button class="btn t" style="align-self:center" onclick="openSheet('skip',{wk:0,i:${TODAY}})">Пропустити</button>`;
   h+='</div>';
@@ -70,11 +72,23 @@ function estLog(p,w,it){
  const rpe=w?({rec:3,z2:4,cad:4,easy:4,tech:4,aer:5,core:5,tempo:6,ss:7,long:6,str:7,thr:8,vo2:9,int:8,ana:9,test:8}[w.cat]||6):6;
  const hr=p.form.hrMax?Math.round(p.form.hrMax*(0.55+rpe*0.04)):Math.round(120+rpe*5);
  return {sport,dur:min,dist:+(+dist).toFixed(sport==='swim'?0:1),pow,np,hr,kcal:w?Math.round(wKcal(w,p)*min/w.dur):Math.round(min*7),rpe,pace,title:w?w.name:SPORT[sport].n,workout_id:w?w.id:null,share:st.me.status==='active'}}
-function openLog(wk,i){const d=weekPlan(st.me.id,wk).days[i];const it=d.items[0];st._log=Object.assign(estLog(me(),itemW(it),it),{day:dayIso(wk,i)});openSheet('log')}
-function openExtraLog(){st._log=Object.assign(estLog(me(),null,{sport:'bike',min:60}),{day:dayIso(0,TODAY),extra:true,title:'',pow:'',np:''});openSheet('log')}
-SHEETS.log=()=>{const L=st._log;if(!L)return {title:'Звіт',body:''};const sp=L.sport;
- let b=`<div class="stack">${L.file?`<div class="note">${ic('upload',20)}<span>Дані з файлу ${esc(L.file.name)}. Перевірте і збережіть.</span></div>`:`<div class="t14 sec">Цифри з плану — за потреби введіть свої або посуньте повзунок.</div>`}
- ${L.extra||L.file?`<div class="field"><label>Вид спорту</label>${seg(Object.keys(SPORT).map(k=>[k,SPORT[k].n]),sp,'logSport')}</div><div class="field"><label>Назва</label><input class="inp" id="ltitle" value="${esc(L.title||'')}" placeholder="Наприклад: ранковий заїзд"></div><div class="field"><label>Дата</label><input class="inp" id="lday" type="date" value="${L.day}" max="${dayIso(0,TODAY)}"></div>`:''}
+function timeLocal(iso){if(!iso)return '';const d=new Date(iso);if(isNaN(d))return '';return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function dayTimeIso(day,hm){if(!day||!hm)return null;const d=new Date(day+'T'+hm);return isNaN(d)?null:d.toISOString()}
+function logFromRow(l){return {id:l.id,edit:true,day:l.day,sport:l.sport,title:l.title||SPORT[l.sport].n,dur:l.duration_min||0,dist:+l.distance||0,pow:l.avg_power||'',np:l.np||'',hr:l.avg_hr||'',kcal:l.kcal||0,rpe:l.rpe||5,pace:l.pace_sec||0,note:l.note||'',workout_id:l.workout_id,started_at:l.started_at,source:l.source,status:l.status||'done',share:false,extra:true}}
+function openEditLog(id){const l=(st.logs||[]).find(x=>x.id===id)||(typeof _logv!=='undefined'&&_logv[id]);if(!l||(l.athlete_id&&l.athlete_id!==st.me.id))return;st._log=logFromRow(l);openSheet('log')}
+function openLog(wk,i){const d=weekPlan(st.me.id,wk).days[i];const it=d.items[0];st._log=Object.assign(estLog(me(),itemW(it),it),{day:dayIso(wk,i),planDay:dayIso(wk,i)});openSheet('log')}
+function openExtraLog(day){st._log=Object.assign(estLog(me(),null,{sport:'bike',min:60}),{day:day||dayIso(0,TODAY),extra:true,title:'',pow:'',np:''});openSheet('log')}
+SHEETS.log=()=>{const L=st._log;if(!L)return {title:'Звіт',body:''};const sp=L.sport;const edit=!!L.edit;const showMeta=edit||L.extra||L.file;
+ let hint;
+ if(L.file)hint=`<div class="note">${ic('upload',20)}<span>Дані з файлу ${esc(L.file.name)}. Перевірте і збережіть.</span></div>`;
+ else if(edit&&L.source==='strava')hint=`<div class="note">${ic('info',20)}<span>Це тренування зі Strava. Після збереження наступна синхронізація не перезапише ваші правки.</span></div>`;
+ else if(edit)hint=`<div class="t14 sec">Виправте назву, цифри, дату чи коментар і збережіть.</div>`;
+ else if(L.planDay)hint=`<div class="t14 sec">Цифри з плану — за потреби введіть свої або посуньте повзунок. Якщо виконали в інший день, змініть дату: завдання тренера лишиться на ${fmtDate(parseIso(L.planDay))}.</div>`;
+ else hint=`<div class="t14 sec">Цифри з плану — за потреби введіть свої або посуньте повзунок.</div>`;
+ let b=`<div class="stack">${hint}
+ ${showMeta?`<div class="field"><label>Вид спорту</label>${seg(Object.keys(SPORT).map(k=>[k,SPORT[k].n]),sp,'logSport')}</div><div class="field"><label>Назва</label><input class="inp" id="ltitle" value="${esc(L.title||'')}" placeholder="Наприклад: ранковий заїзд"></div>`:L.planDay?`<div class="field"><label>Назва</label><input class="inp" id="ltitle" value="${esc(L.title||'')}"></div>`:''}
+ <div class="field"><label>Дата</label><input class="inp" id="lday" type="date" value="${L.day}" max="${dayIso(0,TODAY)}"></div>
+ <div class="field"><label>Час початку (необовʼязково)</label><input class="inp" id="ltime" type="time" value="${timeLocal(L.started_at)}"></div>
  ${nf({id:'ldur',label:'Тривалість',val:L.dur,min:5,max:600,step:1,unit:'хв',plus:true,set:v=>L.dur=v})}`;
  if(sp==='bike')b+=`${nf({id:'ldist',label:'Дистанція',val:L.dist,min:0,max:400,step:0.1,unit:'км',set:v=>L.dist=v})}
   ${nf({id:'lpow',label:'Середня потужність',val:L.pow||'',min:0,max:800,step:1,unit:'Вт',empty:true,ph:'немає',set:v=>L.pow=v})}
@@ -87,18 +101,28 @@ SHEETS.log=()=>{const L=st._log;if(!L)return {title:'Звіт',body:''};const sp
   ${nf({id:'lkcal',label:'Калорії',val:L.kcal,min:0,max:6000,step:10,unit:'ккал',set:v=>L.kcal=v})}
   ${nf({id:'lrpe',label:'Відчуття (RPE)',val:L.rpe,min:1,max:10,step:1,unit:'/ 10',plus:true,set:v=>L.rpe=v})}
   <div class="field"><label>Коментар (необовʼязково)</label><textarea class="inp" id="lnote" placeholder="Наприклад: тримав каденс 90, вітер у спину">${esc(L.note||'')}</textarea></div>
-  ${st.me.status==='active'?`<button class="tgrow" style="background:none;border:0;width:100%;text-align:left" onclick="st._log.share=!st._log.share;renderSheet()"><div class="grow"><div class="t14">Поділитися в командній стрічці</div><div class="t12 ter">${st.me.hide?'Цифри приховано налаштуваннями приватності':'Час, дистанція і потужність'}</div></div><span class="tg ${L.share?'on':''}"></span></button>
+  ${!edit&&st.me.status==='active'?`<button class="tgrow" style="background:none;border:0;width:100%;text-align:left" onclick="st._log.share=!st._log.share;renderSheet()"><div class="grow"><div class="t14">Поділитися в командній стрічці</div><div class="t12 ter">${st.me.hide?'Цифри приховано налаштуваннями приватності':'Час, дистанція і потужність'}</div></div><span class="tg ${L.share?'on':''}"></span></button>
   ${L.share?`<div class="field"><label>Фото (необовʼязково)</label><input class="inp" type="file" accept="image/*" id="lphoto" onchange="logPhoto(this)">${L.photoInfo?`<div class="t12 ter">${L.photoInfo}</div>`:''}</div>`:''}`:''}</div>`;
- return {title:'Звіт про тренування',full:true,body:b,foot:`<button class="btn p" onclick="saveLog(this)">Зарахувати</button>`}};
+ return {title:edit?'Редагувати тренування':'Звіт про тренування',full:true,body:b,foot:`<button class="btn p" onclick="saveLog(this)">${edit?'Зберегти':'Зарахувати'}</button>`}};
 function logSport(v){const L=st._log;L.sport=v;if(v==='swim'&&L.dist<100)L.dist=Math.round(L.dur*35/25)*25;if(v!=='swim'&&L.dist>400)L.dist=+(L.dist/1000).toFixed(1);renderSheet()}
 async function logPhoto(inp){const f=inp.files&&inp.files[0];if(!f)return;try{const blob=await compressImage(f);st._log.photo=blob;st._log.photoInfo='Фото стиснуто до '+Math.round(blob.size/1024)+' КБ';renderSheet()}catch(e){fail(e,'Не вдалося обробити фото')}}
 function tssOf(L){const ftp=st.me.form.ftp;if(L.sport==='bike'&&ftp&&(L.np||L.pow)){const IF=(L.np||L.pow)/ftp;return Math.round(L.dur/60*IF*IF*100)}return Math.round(L.dur*(L.rpe||5)*(L.rpe||5)/60*1.1)}
+function logRowOf(L){return {day:L.day,sport:L.sport,workout_id:L.workout_id||null,title:L.title||SPORT[L.sport].n,status:L.status||'done',duration_min:Math.round(L.dur)||null,distance:L.dist||null,
+  avg_power:L.pow||null,np:L.np||null,avg_hr:L.hr||null,kcal:L.kcal||null,rpe:L.rpe||null,pace_sec:(L.sport==='run'||L.sport==='swim')?L.pace||null:null,tss:tssOf(L),note:L.note||null,started_at:L.started_at||null}}
+async function syncLogPosts(saved){const posts=(st.posts||[]).filter(p=>p.log_id===saved.id&&p.author_id===st.me.id);for(const post of posts){const stats=st.me.hide?post.stats:postStats(saved);
+  const r=await sb.from('posts').update({title:saved.title,body:saved.note,sport:saved.sport,stats}).eq('id',post.id).eq('author_id',st.me.id).select('*, post_likes(user_id), post_comments(id,author_id,body,created_at)').maybeSingle();
+  if(!r.error&&r.data)st.posts=st.posts.map(p=>p.id===r.data.id?r.data:p)}
+ if(typeof FD!=='undefined'&&FD.items){FD.items=FD.items.map(x=>{if(x.type==='log'&&x.id===saved.id)return Object.assign({},x,{title:saved.title,sport:saved.sport,day:saved.day,duration_min:saved.duration_min,distance:saved.distance,avg_hr:saved.avg_hr,avg_power:saved.avg_power,np:saved.np,tss:saved.tss,note:saved.note,rpe:saved.rpe});return x})}}
 async function saveLog(btn){const L=st._log;if($('#lnote'))L.note=$('#lnote').value.trim();if($('#ltitle'))L.title=$('#ltitle').value.trim()||SPORT[L.sport].n;if($('#lday'))L.day=$('#lday').value||L.day;
+ if($('#ltime'))L.started_at=dayTimeIso(L.day,$('#ltime').value);
+ if(L.day&&L.day>dayIso(0,TODAY)){toast('Дата не може бути в майбутньому','alert');return}
  await busy(btn,async()=>{
+  if(L.id){const saved=D(await sb.from('workout_logs').update(logRowOf(L)).eq('id',L.id).eq('athlete_id',st.me.id).select().single());
+   st.logs=st.logs.map(l=>l.id===saved.id?saved:l);if(typeof _logv!=='undefined')_logv[saved.id]=saved;
+   await syncLogPosts(saved);st._log=null;closeAll();render();toast('Зміни збережено');return}
   let file_path=null;
   if(L.file){file_path=st.me.id+'/'+Date.now()+'_'+L.file.name.replace(/[^\w.\-]+/g,'_');D(await sb.storage.from('activity-files').upload(file_path,L.file,{contentType:'application/octet-stream'}))}
-  const row={athlete_id:st.me.id,day:L.day,sport:L.sport,workout_id:L.workout_id||null,title:L.title||SPORT[L.sport].n,status:'done',duration_min:Math.round(L.dur),distance:L.dist||null,
-   avg_power:L.pow||null,np:L.np||null,avg_hr:L.hr||null,kcal:L.kcal||null,rpe:L.rpe||null,pace_sec:(L.sport==='run'||L.sport==='swim')?L.pace||null:null,tss:tssOf(L),note:L.note||null,source:L.file?'file':'manual',file_path};
+  const row=Object.assign({athlete_id:st.me.id,source:L.file?'file':'manual',file_path},logRowOf(L));
   const saved=D(await sb.from('workout_logs').insert(row).select().single());st.logs.push(saved);
   st.logs=st.logs.filter(l=>!(l.day===row.day&&l.status==='skipped'&&!L.extra&&!L.file));
   if(!L.extra&&!L.file)await sb.from('workout_logs').delete().eq('athlete_id',st.me.id).eq('day',row.day).eq('status','skipped');
@@ -111,7 +135,26 @@ async function saveLog(btn){const L=st._log;if($('#lnote'))L.note=$('#lnote').va
  })}
 function postStats(r){const s=[[fmtMin(r.duration_min),'час']];if(r.distance)s.push([r.sport==='swim'?fmtNum(r.distance)+' м':String(r.distance).replace('.',',')+' км','дистанція']);
  if(r.sport==='bike'&&(r.np||r.avg_power))s.push([(r.np||r.avg_power)+' Вт',r.np?'NP':'потужність']);else if(r.pace_sec)s.push([nfFmtTime(r.pace_sec)+(r.sport==='swim'?'/100м':'/км'),'темп']);else if(r.avg_hr)s.push([r.avg_hr+'','пульс']);return s}
-async function undoDay(btn,wk,i){await busy(btn,async()=>{const day=dayIso(wk,i);const ids=st.logs.filter(l=>l.day===day&&!l.file_path).map(l=>l.id);if(!ids.length)return;D(await sb.from('workout_logs').delete().in('id',ids));st.logs=st.logs.filter(l=>!ids.includes(l.id));render()})}
+async function deleteLog(btn,id){const l=(st.logs||[]).find(x=>x.id===id)||(typeof _logv!=='undefined'&&_logv[id]);if(!l)return;
+ const msg=l.status==='skipped'?'Скасувати цей пропуск?':'Видалити тренування «'+(l.title||SPORT[l.sport].n)+'»? Його не буде в щоденнику і в стрічці.';
+ if(!confirm(msg))return;
+ await busy(btn,async()=>{
+  const postIds=(st.posts||[]).filter(p=>p.log_id===l.id&&p.author_id===st.me.id).map(p=>p.id);
+  if(postIds.length)D(await sb.from('posts').delete().in('id',postIds).eq('author_id',st.me.id));
+  D(await sb.from('workout_logs').delete().eq('id',l.id).eq('athlete_id',st.me.id));
+  st.logs=(st.logs||[]).filter(x=>x.id!==l.id);st.posts=(st.posts||[]).filter(p=>p.log_id!==l.id);
+  if(typeof _logv!=='undefined')delete _logv[l.id];
+  if(typeof FD!=='undefined'&&FD.items)FD.items=FD.items.filter(x=>!(x.type==='log'&&x.id===l.id)&&!(x.type==='post'&&postIds.includes(x.id)));
+  closeAll();render();toast(l.status==='skipped'?'Пропуск скасовано':'Тренування видалено','info')
+ })}
+async function undoDay(btn,wk,i){const day=dayIso(wk,i);const rows=st.logs.filter(l=>l.day===day);if(!rows.length)return;
+ const onlySkip=rows.every(l=>l.status==='skipped');
+ const msg=onlySkip?'Скасувати пропуск за цей день?':'Скасувати зарахування за цей день? Тренування буде видалено зі щоденника'+(rows.some(l=>typeof isStravaLog==='function'&&isStravaLog(l))?' (у тому числі зі Strava)':'')+'.';
+ if(!confirm(msg))return;
+ await busy(btn,async()=>{const ids=rows.map(l=>l.id);const postIds=(st.posts||[]).filter(p=>ids.includes(p.log_id)&&p.author_id===st.me.id).map(p=>p.id);
+  if(postIds.length)await sb.from('posts').delete().in('id',postIds).eq('author_id',st.me.id);
+  D(await sb.from('workout_logs').delete().in('id',ids).eq('athlete_id',st.me.id));st.logs=st.logs.filter(l=>!ids.includes(l.id));st.posts=(st.posts||[]).filter(p=>!postIds.includes(p.id));
+  closeAll();render();toast(onlySkip?'Пропуск скасовано':'Зарахування скасовано','info')})}
 SHEETS.skip=a=>({title:'Чому пропускаєте?',body:`<div class="s12"><div class="t14 sec">Тренер побачить причину і за потреби змінить план</div><div class="chips">${['Хворію','Втома','Робота','Погода','Травма','Інше'].map(r=>`<button class="chip ${st._skipR===r?'on':''}" onclick="st._skipR='${r}';renderSheet()">${r}</button>`).join('')}</div></div>`,
  foot:`<button class="btn p" ${st._skipR?'':'disabled'} onclick="doSkip(this,${a.wk},${a.i})">Пропустити</button>`});
 async function doSkip(btn,wk,i){await busy(btn,async()=>{const d=weekPlan(st.me.id,wk).days[i];const it=d.items[0]||{sport:'bike'};
@@ -138,7 +181,8 @@ SHEETS.wk=a=>{
  ${w.sport==='bike'?`<div class="note">${ic('info',20)}<span>На звичайному станку тримайте вати передачею і каденсом 85–95 об/хв.</span></div>`:''}</div>`;
  let foot='';
  const zwo=w.sport==='bike'?`<button class="btn s" style="width:auto;flex-shrink:0" onclick="downloadZwo('${w.id}')">${ic('download',20)} .zwo</button>`:'';
- if(mine&&a.wk===0&&a.i===TODAY&&!done)foot=`<button class="btn p" onclick="openLog(0,${TODAY})">${ic('check',20)} Виконано</button>${zwo}`;
+ const dayIso_=inPlan?dayIso(a.wk,a.i):null;const canLog=mine&&inPlan&&dayIso_&&dayIso_<=dayIso(0,TODAY)&&!done&&!isSkip(a.pid,a.wk,a.i);
+ if(canLog)foot=`<button class="btn p" onclick="openLog(${a.wk},${a.i})">${ic('check',20)} Виконано</button>${zwo}`;
  else if(w.sport==='bike')foot=`<button class="btn ${isCoach()&&!inPlan?'s':'p'}" onclick="downloadZwo('${w.id}')">${ic('download',20)} Експорт .zwo</button>${isCoach()&&!inPlan?`<button class="btn p" onclick="openSheet('assign','${w.id}')">Призначити</button>`:''}`;
  else if(isCoach()&&!inPlan)foot=`<button class="btn p" onclick="openSheet('assign','${w.id}')">Призначити</button>`;
  return {title:esc(w.name),body,foot,full:true}};
@@ -169,7 +213,7 @@ function planViewInner(){
   const title=d.rest?'Відпочинок':esc(itemName(it));
   const altL=logsOn(dayIso(wk,d.i),pid).find(l=>l.source==='board'&&l.board_post_id);
   const sub=(d.rest?'':d.items.map(x=>SPORT[x.sport].n).join(' + ')+' · '+fmtMin(dayMin(d))+(d.adapted?' · '+({light:'полегшено',recovery:'відновлення',rest:'відпочинок за самопочуттям'}[d.adapted]||'полегшено'):'')+(d.items.some(x=>x.ai)?' · ✨ AI':''))+(altL?(d.rest?'':' · ')+'🔁 зроблено інакше'+(altL.tss?' · '+altL.tss+' балів':''):'');
-  const on=unl?`openSheet('editDay',{pid:'${pid}',wk:${wk},i:${d.i}})`:(w?`openSheet('wk',{pid:'${pid}',wk:${wk},i:${d.i},j:0})`:'');
+  const on=`openSheet('planDay',{pid:'${pid}',wk:${wk},i:${d.i}})`;
   return `<button class="li ${d.rest?'dim':''} ${wk===0&&d.i===TODAY?'today-mark':''}" onclick="${on}"><div class="dayc"><b>${DAYS[d.i]}</b><span>${dt.getDate()}</span></div><div class="grow"><div class="t16 ell">${title}</div>${sub?`<div class="t12 sec ell">${sub}</div>`:''}</div>${right}</button>`}).join('')}</div>`;
  const pend=st.requests.find(r=>r.status==='pending');
  if(pend){const old=Date.now()-new Date(pend.created_at)>864e5;
@@ -223,6 +267,37 @@ async function saveSchedule(btn){await busy(btn,async()=>{await saveMe();await r
 
 /* edit day (athlete after approval, and coach) */
 st.edit=null;
+function openMoveDay(wk,i){st._move={wk,i,from:dayIso(wk,i),to:dayIso(wk,i)};openSheet('moveDay')}
+SHEETS.moveDay=()=>{const M=st._move;if(!M)return {title:'Перенести',body:''};
+ return {title:'Перенести виконання',body:`<div class="s12"><div class="t14 sec">Завдання тренера лишиться на ${fmtDate(parseIso(M.from))}. Ми перенесемо ваш результат на іншу дату — наприклад, якщо зробили цю роботу в інший день.</div>
+ <div class="field"><label>Дата виконання</label><input class="inp" id="mday" type="date" value="${M.to}" max="${dayIso(0,TODAY)}"></div></div>`,
+ foot:`<button class="btn p" onclick="doMoveDay(this)">Перенести</button>`}};
+async function doMoveDay(btn){const M=st._move;const to=($('#mday')||{}).value||M.to;if(!to||to>dayIso(0,TODAY)){toast('Оберіть дату не пізніше сьогодні','alert');return}
+ if(to===M.from){closeSheet();return}
+ await busy(btn,async()=>{const logs=logsOn(M.from,st.me.id).filter(l=>l.status==='done');
+  if(logs.length){const l=logs[0];const saved=D(await sb.from('workout_logs').update({day:to}).eq('id',l.id).eq('athlete_id',st.me.id).select().single());
+   st.logs=st.logs.map(x=>x.id===saved.id?saved:x);if(typeof _logv!=='undefined')_logv[saved.id]=saved;await syncLogPosts(saved);
+   st._move=null;closeAll();render();toast('Виконання перенесено на '+fmtDate(parseIso(to)));return}
+  const d=weekPlan(st.me.id,M.wk).days[M.i];const it=d.items[0];
+  st._log=Object.assign(estLog(me(),itemW(it),it),{day:to,planDay:M.from});st._move=null;closeSheet();openSheet('log')
+ })}
+SHEETS.planDay=a=>{const pid=a.pid,wk=a.wk,i=a.i;const {days}=weekPlan(pid,wk);const d=days[i];const iso_=dayIso(wk,i);const logs=logsOn(iso_,pid);const done=isDone(pid,wk,i),sk=isSkip(pid,wk,i);
+ const future=iso_>dayIso(0,TODAY);const mine=pid===st.me.id&&!isCoach();const unl=mine&&unlocked();const it=d.items[0];const w=it&&itemW(it);
+ let b=`<div class="stack"><div class="over">${DAYS_FULL[i]}, ${fmtDate(dayDate(wk,i))}</div>`;
+ if(d.rest)b+=`<div class="card"><div class="row12"><span class="ico a">${ic('moon',20)}</span><div><div class="t16">День відпочинку</div><div class="t14 sec">У плані тренера цього дня немає завдання</div></div></div></div>`;
+ else b+=`<button class="card tapc" style="width:100%;text-align:left" onclick="openSheet('wk',{pid:'${pid}',wk:${wk},i:${i},j:0})"><div class="t12 ter">Завдання тренера</div><div class="t16" style="margin-top:4px">${esc(itemName(it))}</div><div class="t14 sec">${SPORT[it.sport].n} · ${fmtMin(dayMin(d))}</div></button>`;
+ if(logs.length)b+=`<div class="over">Ваш результат</div><div class="list">${logs.map(l=>`<button class="li" onclick="logOpen(${l.id})">${sportIco(l.sport)}<div class="grow"><div class="t14 w6 ell">${esc(l.title||SPORT[l.sport].n)}</div><div class="t12 sec">${l.status==='skipped'?'пропуск'+(l.skip_reason?': '+esc(l.skip_reason):''):logMeta(l)}</div></div>${l.status==='done'?`<span class="c-ok">${ic('check',18)}</span>`:tag('пропуск','warn')}</button>`).join('')}</div>`;
+ if(mine){const acts=[];
+  if(!future&&!done&&!sk&&!d.rest)acts.push(`<button class="btn p" onclick="openLog(${wk},${i})">${ic('check',20)} Виконано</button>`);
+  if(!done&&!sk&&!d.rest)acts.push(`<button class="btn t" onclick="openSheet('skip',{wk:${wk},i:${i}})">Пропустити</button>`);
+  if(!future&&!d.rest)acts.push(`<button class="btn s" onclick="openMoveDay(${wk},${i})">Перенести виконання</button>`);
+  if(!future)acts.push(`<button class="btn s" onclick="openExtraLog('${iso_}')">${ic('plus',20)} Записати ще тренування</button>`);
+  if(done||sk)acts.push(`<button class="btn t" onclick="undoDay(this,${wk},${i})">${sk&&!done?'Скасувати пропуск':'Скасувати зарахування'}</button>`);
+  if(unl)acts.push(`<button class="btn s" onclick="openSheet('editDay',{pid:'${pid}',wk:${wk},i:${i}})">${ic('edit',18)} Змінити завдання</button>`);
+  if(acts.length)b+=`<div class="s8">${acts.join('')}</div>`;
+  if(!unl&&!d.rest)b+=`<div class="t12 ter">План складає тренер. Ви можете зарахувати, пропустити або перенести виконання на інший день, але не змінити саме завдання.</div>`}
+ b+='</div>';
+ return {title:d.rest?'Відпочинок':esc(itemName(it)||'День плану'),full:true,body:b}};
 function editDays(pid,wk){const k=pid+'|'+wk;if(!st.edit||st.edit.k!==k)st.edit={k,pid,wk,days:JSON.parse(JSON.stringify(weekPlan(pid,wk).days.map(d=>({i:d.i,items:d.items,tod:d.tod}))))};return st.edit.days}
 SHEETS.editDay=a=>{const days=editDays(a.pid,a.wk);const d=days[a.i];const items=d.items;const dt=dayDate(a.wk,a.i);
  return {title:DAYS_FULL[a.i]+', '+fmtDate(dt),body:`<div class="stack">
