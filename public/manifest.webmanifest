@@ -1,40 +1,75 @@
 {
+  "id": "https://palmyrateamodesa.github.io/team-training/",
   "name": "TRITON Team — тренування",
   "short_name": "TRITON",
+  "description": "Тренування команди TRITON Triathlon Team, Одеса",
   "lang": "uk",
-  "start_url": "./",
-  "scope": "./",
+  "dir": "ltr",
+  "start_url": "/team-training/?src=home",
+  "scope": "/team-training/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
   "background_color": "#0E1116",
   "theme_color": "#0E1116",
+  "categories": ["sports", "health", "lifestyle"],
+  "prefer_related_applications": false,
   "icons": [
     {
-      "src": "icons/icon-192.png",
+      "src": "/team-training/icons/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icons/icon-512.png",
+      "src": "/team-training/icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icons/maskable-192.png",
+      "src": "/team-training/icons/maskable-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "icons/maskable-512.png",
+      "src": "/team-training/icons/maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
     }
   ],
+  "shortcuts": [
+    {
+      "name": "Стрічка",
+      "short_name": "Стрічка",
+      "description": "Стрічка тренувань команди",
+      "url": "/team-training/?go=feed",
+      "icons": [
+        {
+          "src": "/team-training/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Тренування",
+      "short_name": "Сьогодні",
+      "description": "План на сьогодні",
+      "url": "/team-training/?go=today",
+      "icons": [
+        {
+          "src": "/team-training/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
   "share_target": {
-    "action": "./share-target",
+    "action": "/team-training/share-target",
     "method": "POST",
     "enctype": "multipart/form-data",
     "params": {

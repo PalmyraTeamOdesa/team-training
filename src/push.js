@@ -103,11 +103,15 @@ SHEETS.ppush=()=>{
   <div class="note">${ic('info',20)}<span>Нагадування про самопочуття і тренування, поки застосунок відкритий, налаштовуються окремо: Профіль → Нагадування.</span></div></div>`}};
 function pushParse(href){
  try{const u=new URL(href,location.href);const h=(u.hash||'').replace(/^#/,'');
-  if(h==='go'||h.startsWith('go='))return Object.fromEntries(new URLSearchParams(h));
-  if(u.searchParams.get('go'))return Object.fromEntries(u.searchParams)}catch(e){}
+  let o={};
+  if(h==='go'||h.startsWith('go=')||h.startsWith('src='))o=Object.fromEntries(new URLSearchParams(h));
+  u.searchParams.forEach((v,k)=>{if(k==='go'||k==='src'||k==='s'||k==='a'||k==='u'||k==='post'||k==='d'||k==='seg')o[k]=v});
+  return (o.go||o.src)?o:null}catch(e){}
  return null}
 function pushApply(t){
- if(!t||!t.go||st.screen!=='app')return false;
+ if(!t||st.screen!=='app')return false;
+ if(t.go==='feed'||t.src==='home'||t.src==='homescreen'){closeAll();go('feed');return true}
+ if(!t.go)return false;
  const L={t:t.go,s:t.s,a:t.a||t.u,u:t.u,post:t.post,d:t.d,seg:t.seg};
  if(t.go==='dm')L.t='dm';
  if(t.go==='teamchat')L.t='teamchat';
@@ -121,7 +125,8 @@ function pushApply(t){
  go(isCoach()?'team':'today');return true}
 function pushConsumeHash(){
  const t=pushParse(location.href);if(!t)return;
- try{history.replaceState(history.state||{},'',(typeof navUrl==='function'?navUrl():location.pathname+location.search))}catch(e){}
+ try{const u=new URL(location.href);u.searchParams.delete('go');u.searchParams.delete('src');
+  const keep=location.hash||'';history.replaceState(history.state||{},'',u.pathname+u.search+(keep&&/^#(i|recovery)\b/.test(keep)?keep:''))}catch(e){}
  pushApply(t)}
 function pushOnMessage(ev){
  const d=ev&&ev.data;if(!d||d.type!=='triton-push-nav')return;
