@@ -67,6 +67,7 @@ main::-webkit-scrollbar,.sh-body::-webkit-scrollbar{display:none}
 .li{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 16px;border:0;border-top:1px solid var(--bd);background:none;width:100%;text-align:left;color:var(--tx)}
 .li:first-child{border-top:0}
 .li.dim{opacity:.55}
+.card.dim{opacity:.72}
 .li .chev{color:var(--tx3);flex-shrink:0}
 .ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--s2);color:var(--tx2);flex-shrink:0}
 .ico.a{background:var(--acc-soft);color:var(--acc)}
@@ -185,15 +186,15 @@ nav.tabs .cnt{position:absolute;top:6px;left:calc(50% + 6px);min-width:18px;heig
 .nf-pm{width:44px;height:44px;border-radius:12px;border:1px solid var(--bd2);background:var(--s2);color:var(--tx);display:grid;place-items:center;flex-shrink:0}
 .nf-pm:active{background:var(--s3)}
 .nf-pm:disabled{opacity:.35}
-.nf-slw,.slw{position:relative;height:32px;touch-action:pan-y;user-select:none}
-.nf-sl,.slw>input[type=range],.nf-slw>input[type=range]{display:block;width:100%;height:32px;min-height:32px;margin:0;-webkit-appearance:none;appearance:none;background:transparent;cursor:default;touch-action:pan-y;pointer-events:none}
+.nf-slw,.slw{position:relative;height:44px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.nf-sl,.slw>input[type=range],.nf-slw>input[type=range]{display:block;position:absolute;left:0;right:0;top:6px;width:100%;height:32px;min-height:32px;margin:0;-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer;touch-action:pan-y;pointer-events:none}
 .nf-sl:disabled,.nf.dis .nf-th,.nf-sl:disabled+.nf-th,.slw>input[type=range]:disabled+.sl-th{opacity:.4;pointer-events:none}
 .nf-sl::-webkit-slider-runnable-track,.slw>input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--acc) 0 var(--p,0%),var(--s3) var(--p,0%))}
 .nf-sl::-webkit-slider-thumb,.slw>input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:15px;background:var(--acc);border:2px solid #0B0F1A;margin-top:-12px;box-shadow:0 1px 4px rgba(0,0,0,.4);pointer-events:none}
 .nf-sl::-moz-range-track,.slw>input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--s3);border:0}
 .nf-sl::-moz-range-progress,.slw>input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--acc);border:0}
 .nf-sl::-moz-range-thumb,.slw>input[type=range]::-moz-range-thumb{width:30px;height:30px;border-radius:15px;background:var(--acc);border:2px solid #0B0F1A;box-shadow:0 1px 4px rgba(0,0,0,.4);pointer-events:none}
-.nf-th,.sl-th{position:absolute;top:50%;left:calc(16px + (100% - 32px) * var(--p,0%));width:32px;height:32px;transform:translate(-50%,-50%);border-radius:50%;background:transparent;border:0;padding:0;touch-action:none;cursor:grab;z-index:2;-webkit-tap-highlight-color:transparent}
+.nf-th,.sl-th{position:absolute;top:50%;left:calc(16px + (100% - 32px) * var(--pf,0));width:44px;height:44px;transform:translate(-50%,-50%);border-radius:50%;background:transparent;border:0;padding:0;touch-action:none;cursor:grab;z-index:2;-webkit-tap-highlight-color:transparent}
 .nf-th:active,.sl-th:active{cursor:grabbing}
 .nf.dis{opacity:.55}
 /* ---------- real app additions ---------- */
