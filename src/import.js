@@ -92,7 +92,8 @@ function parseXmlActivity(text,ext){
  if(!dist&&ext==='tcx'&&lap.td)dist=lap.td;else if(ext==='tcx'&&lap.td)dist=lap.td;
  if(!sport){const v=dur?dist/dur*3.6:0;sport=v>15?'bike':v>3?'run':'bike'}
  return {sport,title:title.trim(),start,dur,elapsed,dist,elev:elevGain(pts.map(p=>p.ele)),hr:avgOf(hrs),hrMax:hrs.length?Math.max(...hrs):(lap.hrMax||0),
-  pow:avgOf(pws),powMax:pws.length?Math.max(...pws):0,np:npOf(pws,pwt.every(isFinite)?pwt:null),cad:avgOf(cad.filter(c=>c>0)),kcal:ext==='tcx'?lap.kc||0:0,device:'',kind:ext,dec:pws.length?decOf(pts.map(p=>({t:p.t/1000,pw:p.pw,hr:p.hr}))):null}}
+  pow:avgOf(pws),powMax:pws.length?Math.max(...pws):0,np:npOf(pws,pwt.every(isFinite)?pwt:null),cad:avgOf(cad.filter(c=>c>0)),kcal:ext==='tcx'?lap.kc||0:0,device:'',kind:ext,dec:pws.length?decOf(pts.map(p=>({t:p.t/1000,pw:p.pw,hr:p.hr}))):null,
+  ...impSeries(pts.map(p=>({t:p.t/1000,d:p.d,a:p.ele,h:p.hr,c:p.cad,p:p.pw,lat:p.lat,lon:p.lon})))}}
 /* minimal FIT decoder: file_id(0), session(18), lap(19), record(20); compressed timestamps, developer fields */
 function parseFit(buf){
  const dv=new DataView(buf);const hs=dv.getUint8(0);if(buf.byteLength<12||String.fromCharCode(dv.getUint8(8),dv.getUint8(9),dv.getUint8(10),dv.getUint8(11))!=='.FIT')throw new Error('fit');
@@ -117,17 +118,31 @@ function parseFit(buf){
  const fromRecs=(R,s)=>{const pw=R.filter(r=>r[7]!=null&&r[7]<3000),hr=R.map(r=>r[3]).filter(v=>v!=null&&v>30&&v<240),cad=R.map(r=>r[4]).filter(v=>v!=null&&v>0&&v<250);
   const alt=R.map(r=>r[78]!=null?r[78]/5-500:r[2]!=null?r[2]/5-500:NaN);const ds=R.map(r=>r[5]).filter(v=>v!=null);const ts=R.map(r=>r[253]).filter(v=>v!=null);
   return {pow:avgOf(pw.map(r=>r[7])),powMax:pw.length?Math.max(...pw.map(r=>r[7])):0,np:npOf(pw.map(r=>r[7]),pw.every(r=>r[253]!=null)?pw.map(r=>r[253]):null),hr:avgOf(hr),hrMax:hr.length?Math.max(...hr):0,cad:avgOf(cad),elev:elevGain(alt),
-   dist:ds.length?(ds[ds.length-1]-(s?0:ds[0]))/100:0,t0:ts[0],t1:ts[ts.length-1],dec:pw.length?decOf(R.map(r=>({t:r[253],pw:r[7],hr:r[3]}))):null}};
+   dist:ds.length?(ds[ds.length-1]-(s?0:ds[0]))/100:0,t0:ts[0],t1:ts[ts.length-1],dec:pw.length?decOf(R.map(r=>({t:r[253],pw:r[7],hr:r[3]}))):null,
+   ser:impSeries(R.map((r,i)=>({t:r[253],d:r[5]!=null?r[5]/100:NaN,a:alt[i],s:r[73]!=null?r[73]*.0036:r[6]!=null?r[6]*.0036:NaN,h:r[3],c:r[4],p:r[7],lat:r[0]!=null?r[0]*180/2147483648:NaN,lon:r[1]!=null?r[1]*180/2147483648:NaN})))}};
  const list=sessions.filter(s=>s[5]!==3);
  if(!list.length){if(!recs.length)throw new Error('fit-empty');const r=fromRecs(recs,null);const dur=r.t1!=null&&r.t0!=null?r.t1-r.t0:0;
-  return [{sport:'bike',title:'',start:T(r.t0),dur,elapsed:dur,dist:r.dist,elev:r.elev,hr:r.hr,hrMax:r.hrMax,pow:r.pow,powMax:r.powMax,np:r.np,cad:r.cad,kcal:0,device,kind:'fit',dec:r.dec}]}
+  return [{sport:'bike',title:'',start:T(r.t0),dur,elapsed:dur,dist:r.dist,elev:r.elev,hr:r.hr,hrMax:r.hrMax,pow:r.pow,powMax:r.powMax,np:r.np,cad:r.cad,kcal:0,device,kind:'fit',dec:r.dec,...r.ser}]}
  return list.map((s,idx)=>{
   const t0=s[2],elapsed=s[7]!=null?s[7]/1000:0,t1=s[253]!=null&&s[253]>t0?s[253]:(t0!=null?t0+elapsed:null);
   const R=t0!=null?recs.filter(r=>r[253]!=null&&r[253]>=t0&&r[253]<=t1):recs;const r=fromRecs(R,s);
   const sport=SP[s[5]]||(s[6]===58||s[6]===6?'bike':'')||sportFrom(String(s[5]))||'bike';
   return {sport,title:'',start:T(t0)||T(r.t0),dur:s[8]!=null?s[8]/1000:elapsed,elapsed,dist:s[9]!=null?s[9]/100:r.dist,elev:s[22]!=null?s[22]:r.elev,
    hr:s[16]||r.hr,hrMax:s[17]||r.hrMax,pow:s[20]||r.pow,powMax:s[21]||r.powMax,np:s[34]||r.np,cad:s[18]||r.cad,kcal:s[11]||0,
-   tss:s[35]!=null?s[35]/10:0,if:s[36]!=null?s[36]/1000:0,device,kind:'fit',dec:r.dec,idx:list.length>1?idx:null}})}
+   tss:s[35]!=null?s[35]/10:0,if:s[36]!=null?s[36]/1000:0,device,kind:'fit',dec:r.dec,idx:list.length>1?idx:null,...r.ser}})}
+/* downsampled chart series (~300 points, same format as strava-sync streamsOf) + encoded route polyline (≤ 400 points) */
+function impSeries(S){const v=(S||[]).filter(x=>x&&isFinite(x.t)).sort((a,b)=>a.t-b.t);if(v.length<10)return {streams:null,poly:null};
+ const geo=v.filter(x=>isFinite(x.lat)&&isFinite(x.lon)&&(x.lat||x.lon)&&Math.abs(x.lat)<=90);
+ if(!v.some(x=>isFinite(x.d)&&x.d>0)&&geo.length>1){let acc=0,prev=null;v.forEach(x=>{if(isFinite(x.lat)&&isFinite(x.lon)&&(x.lat||x.lon)){if(prev)acc+=hav(prev,[x.lat,x.lon]);prev=[x.lat,x.lon]}x.d=acc})}
+ if(!v.some(x=>isFinite(x.s)&&x.s>0)){for(let i=1;i<v.length;i++){const a=v[Math.max(0,i-5)],b=v[i];const dt=b.t-a.t;if(dt>0&&isFinite(a.d)&&isFinite(b.d))b.s=(b.d-a.d)/dt*3.6}}
+ const n=v.length,keys=['d','a','s','h','c','p'].filter(k=>v.some(x=>isFinite(x[k])&&(k==='a'?x[k]!==0:x[k]>0)));let streams=null;
+ if(keys.length){const b=Math.max(1,Math.ceil(n/300));streams={v:1,t:[]};keys.forEach(k=>streams[k]=[]);
+  for(let i=0;i<n;i+=b){const j=Math.min(n,i+b);streams.t.push(Math.round(v[i].t-v[0].t));
+   keys.forEach(k=>{let sum=0,c=0;for(let q=i;q<j;q++){const x=v[q][k];if(isFinite(x)){sum+=x;c++}}let y=c?sum/c:0;if(k==='d')y=isFinite(v[i].d)?v[i].d:y;streams[k].push(k==='s'||k==='a'?Math.round(y*10)/10:Math.round(y))})}}
+ let poly=null;if(geo.length>1){const st_=Math.max(1,Math.ceil(geo.length/400));const P=[];for(let i=0;i<geo.length;i+=st_)P.push([geo[i].lat,geo[i].lon]);const L=geo[geo.length-1];P.push([L.lat,L.lon]);poly=polyEncode(P)}
+ return {streams,poly}}
+function polyEncode(P){let out='',pl=0,pn=0;const enc=v=>{v=v<0?~(v<<1):v<<1;let s='';while(v>=0x20){s+=String.fromCharCode((0x20|(v&0x1f))+63);v>>=5}return s+String.fromCharCode(v+63)};
+ for(const [la,lo] of P){const a=Math.round(la*1e5),b=Math.round(lo*1e5);out+=enc(a-pl)+enc(b-pn);pl=a;pn=b}return out}
 /* ---------- load metrics ---------- */
 function impLthr(p){const f=(p&&p.form)||{};if(+f.lthr)return +f.lthr;if(+f.hrMax)return Math.round(+f.hrMax*.89);return 0}
 function impLoad(a,p){const ftp=+(p.form&&p.form.ftp)||0;const h=(a.dur||0)/3600;const pw=a.np||a.pow;
@@ -191,7 +206,7 @@ function impRow(it,file_path){const a=it.a,L=it.load||{};
  const pace=dist&&(a.sport==='run'||a.sport==='swim')?Math.round(a.sport==='run'?a.dur/dist:a.dur/dist*100):null;
  const r={duration_min:dur,distance:dist,avg_power:a.pow?Math.round(a.pow):null,np:a.np?Math.round(a.np):null,avg_hr:a.hr?Math.round(a.hr):null,max_hr:a.hrMax?Math.round(a.hrMax):null,
   cadence:a.cad&&a.sport!=='swim'?Math.round(a.cad):null,elevation_m:a.elev>=1&&a.sport!=='swim'?Math.round(a.elev):null,max_power:a.powMax?Math.round(a.powMax):null,kcal:a.kcal?Math.round(a.kcal):null,
-  pace_sec:pace,tss:L.tss!=null?L.tss:null,intensity:L.IF||null,started_at:a.start?a.start.toISOString():null,external_id:it.ext,device:a.device||null,decoupling:a.dec!=null?a.dec:null,file_path:file_path||null,source:'file'};
+  pace_sec:pace,tss:L.tss!=null?L.tss:null,intensity:L.IF||null,started_at:a.start?a.start.toISOString():null,external_id:it.ext,device:a.device||null,decoupling:a.dec!=null?a.dec:null,file_path:file_path||null,source:'file',streams:a.streams||null,route_polyline:a.poly||null};
  return r}
 async function impUpload(it){const path=st.me.id+'/'+Date.now()+'_'+it.hash.slice(0,8)+'_'+it.name.replace(/[^\w.\-]+/g,'_').slice(-60);
  const r=await sb.storage.from('activity-files').upload(path,new Blob([it.buf]),{contentType:'application/octet-stream',upsert:false});if(r.error){console.warn(r.error);return null}return path}

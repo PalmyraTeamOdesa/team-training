@@ -91,6 +91,7 @@ function rowOf(a: any, uid: string, p: Prof) {
     device: a.device_name ? String(a.device_name).slice(0, 60) : "Strava", source: "strava",
     decoupling: a.__dec != null ? a.__dec : null,
     route_polyline: a.map?.summary_polyline || null,
+    ...(a.__streams ? { streams: a.__streams } : {}),
   };
 }
 function weekStart(day: string) {
@@ -129,8 +130,32 @@ function decOf(t: number[], pw: number[], hr: number[]) {
   const d = (e1 - e2) / e1 * 100;
   return isFinite(d) ? Math.max(-30, Math.min(40, +d.toFixed(1))) : null;
 }
+// ~300-point series for the activity charts (same format as src/import.js streamsOf): t s from start, d m, a m, s km/h, h bpm, c rpm, p W
+function streamsOf(t: number[], ser: Record<string, number[]>, max = 300) {
+  const n = t.length;
+  if (n < 10) return null;
+  const keys = Object.keys(ser).filter((k) => ser[k].length === n && ser[k].some((x) => isFinite(x) && (k === "a" ? x !== 0 : x > 0)));
+  if (!keys.length) return null;
+  const b = Math.max(1, Math.ceil(n / max));
+  const out: Record<string, number[] | number> = { v: 1, t: [] };
+  for (const k of keys) out[k] = [];
+  for (let i = 0; i < n; i += b) {
+    const j = Math.min(n, i + b);
+    (out.t as number[]).push(Math.round(t[i] - t[0]));
+    for (const k of keys) {
+      const arr = ser[k];
+      let sum = 0, c = 0;
+      for (let q = i; q < j; q++) { const x = arr[q]; if (isFinite(x)) { sum += x; c++; } }
+      let v = c ? sum / c : 0;
+      if (k === "d") v = arr[i];
+      if (k === "s") v = v * 3.6;
+      (out[k] as number[]).push(k === "s" || k === "a" ? Math.round(v * 10) / 10 : Math.round(v));
+    }
+  }
+  return out;
+}
 // Detail + streams for ONE activity (2 requests). Strava's API has no original .fit/.gpx, so HR/power/cadence come from streams;
-// the route (latlng) and altitude series are NOT stored (the workout_logs schema keeps summary numbers only, like the file importer).
+// summary numbers + a downsampled copy of the series (workout_logs.streams, ~300 points) are stored; the route comes from map.summary_polyline.
 // deno-lint-ignore no-explicit-any
 async function enrich(token: string, a: any) {
   // deno-lint-ignore no-explicit-any
@@ -141,10 +166,12 @@ async function enrich(token: string, a: any) {
   } catch (e) { if ((e as Error).message === "strava_rate_limit") throw e; }
   if (out.manual) return out;
   try {
-    const keys = ["time", "heartrate", "cadence"].concat(out.device_watts ? ["watts"] : []).join(",");
+    // distance / altitude / velocity come in the same single streams request (no extra API calls) → downsampled charts
+    const keys = ["time", "distance", "altitude", "velocity_smooth", "heartrate", "cadence"].concat(out.device_watts ? ["watts"] : []).join(",");
     const S = await api(token, "/activities/" + encodeURIComponent(String(a.id)) + "/streams?key_by_type=true&keys=" + keys);
     const g = (k: string): number[] => (S && S[k] && Array.isArray(S[k].data) ? S[k].data.map((x: unknown) => +(x as number)) : []);
     const t = g("time"), hr = g("heartrate"), w = g("watts"), cad = g("cadence");
+    try { out.__streams = streamsOf(t, { d: g("distance"), a: g("altitude"), s: g("velocity_smooth"), h: hr, c: cad, p: out.device_watts ? w : [] }); } catch (_) { /* charts are optional */ }
     const hv = hr.filter((x) => x > 30 && x < 230);
     if (hv.length > 30) { if (!out.average_heartrate) out.average_heartrate = avgOf(hv); out.max_heartrate = Math.max(out.max_heartrate || 0, ...hv); }
     const cv = cad.filter((x) => x > 0);

@@ -36,23 +36,24 @@ function render(){
 function logoHtml(){return window.__LOGO?'<img class="logo logoimg" src="icons/logo-256.png" alt="TRITON" width="88" height="88">':'<div class="logo">T</div>'}
 function go(tab){const cur=isCoach()?st.ctab:st.tab,same=cur===tab;if(isCoach())st.ctab=tab;else st.tab=tab;const m=$('main');if(m)m.scrollTop=0;render._k='';render();onTab(tab);if(typeof navWrite==='function')navWrite(same)}
 function headerView(){
- const p=me();const titles={today:'Сьогодні',plan:st.planSeg==='food'?'Їжа':'План',sec:st.sec==='club'?'Клуб':'Секції',food:'Харчування',prog:'Прогрес',chat:typeof chatTitle==='function'?chatTitle():'Чат'};
- const ctitles={team:'Люди',sec:st.sec==='club'?'Клуб':'Секції',req:'Запити',lib:'Бібліотека',events:'Події',chat:'Чати'};
+ const p=me();const titles={feed:'Стрічка',today:'Сьогодні',plan:st.planSeg==='food'?'Їжа':'План',sec:st.sec==='club'?'Клуб':'Секції',food:'Харчування',prog:'Прогрес',chat:typeof chatTitle==='function'?chatTitle():'Чат'};
+ const ctitles={feed:'Стрічка',team:'Люди',sec:st.sec==='club'?'Клуб':'Секції',req:'Запити',lib:'Бібліотека',events:'Події',chat:'Чати'};
  const t=isCoach()?ctitles[st.ctab]:titles[st.tab];
  const unread=st.notifs.some(n=>!n.read);
  return `<header class="top"><button class="btn-av" onclick="openSheet('profile')" aria-label="Профіль"><span class="av ${isCoach()?'me':''}">${avIn(st.me.id,p.ini)}</span></button>
  <div class="ttl"><h1>${t}</h1>${isCoach()?'<span class="demo">адмін</span>':st.coach?'<span class="demo">кабінет спортсмена</span>':coachSecs().length?'<span class="demo">тренер секції</span>':p.status==='pending'?'<span class="demo">очікує підтвердження</span>':''}</div>
  ${st.coach?`<button class="ib" onclick="cabinetSwitch()" aria-label="${isCoach()?'Мій кабінет спортсмена':'Режим адміністратора'}" title="${isCoach()?'Мій кабінет спортсмена':'Режим адміністратора'}">${ic(isCoach()?'bike':'users',22)}</button>`:''}
+ ${!isCoach()&&st.me&&st.me.status==='active'?`<button class="ib" onclick="go('chat')" aria-label="Чат">${ic('msg',22)}${(n=>n?`<b class="cnt hc">${n>99?'99+':n}</b>`:'')(typeof secUnread==='function'?SEC_ORDER.filter(inSec).reduce((a,s)=>a+secUnread(s),0):0)}</button>`:''}
  <button class="ib" onclick="openSheet('ai')" aria-label="Асистент">${ic('spark',22)}</button>
  <button class="ib" onclick="openSheet('notifs')" aria-label="Сповіщення">${ic('bell',22)}${unread?'<i class="dot"></i>':''}</button></header>`}
 function tabsView(){
- const a=isCoach()?[['team','users','Люди'],['sec','target','Секції'],['req','inbox','Запити'],['events','flag','Події'],['chat','msg','Чати']]
-  :[['today','today','Сьогодні'],['plan','cal','План'],['sec','target','Секції'],['chat','msg','Чат'],['prog','chart','Прогрес']];
+ const a=isCoach()?[['feed','feed','Стрічка'],['team','users','Люди'],['sec','target','Секції'],['req','inbox','Запити'],['events','flag','Події'],['chat','msg','Чати']]
+  :(st.me&&st.me.status==='active'?[['feed','feed','Стрічка']]:[]).concat([['today','today','Сьогодні'],['plan','cal','План'],['sec','target','Секції'],['prog','chart','Прогрес']]);
  const cur=isCoach()?st.ctab:st.tab;
  const pend=st.requests.filter(r=>r.status==='pending').length+(isCoach()?st.athletes.filter(a=>a.status==='pending').length:0);
  return `<nav class="tabs">${a.map(x=>`<button class="${cur===x[0]?'on':''}" onclick="go('${x[0]}')">${ic(x[1],24)}<span>${x[2]}</span>${isCoach()&&x[0]==='req'&&pend?`<b class="cnt">${pend}</b>`:''}${!isCoach()&&x[0]==='chat'&&typeof secUnread==='function'&&st.me&&st.me.status==='active'?(n=>n?`<b class="cnt">${n}</b>`:'')(SEC_ORDER.filter(inSec).reduce((a,s)=>a+secUnread(s),0)):''}</button>`).join('')}</nav>`}
-function athleteView(){if(st.tab==='food'){st.tab='plan';st.planSeg='food'}if(st.tab==='team'){st.tab='sec';st.sec='club'}return ({today:todayView,plan:planView,sec:secView,chat:chatTabView,prog:progView})[st.tab]()}
-function coachView(){return ({team:peopleView,sec:secView,req:cReqView,lib:cLibView,events:cEventsView,chat:cChatView})[st.ctab]()}
+function athleteView(){if(st.tab==='food'){st.tab='plan';st.planSeg='food'}if(st.tab==='team'){st.tab='sec';st.sec='club'}if(st.tab==='feed'&&!(st.me&&st.me.status==='active'))st.tab='today';return ({feed:feedView,today:todayView,plan:planView,sec:secView,chat:chatTabView,prog:progView})[st.tab]()}
+function coachView(){return ({feed:feedView,team:peopleView,sec:secView,req:cReqView,lib:cLibView,events:cEventsView,chat:cChatView})[st.ctab]()}
 
 /* ---------- SHEETS ---------- */
 const SHEETS={};
@@ -89,7 +90,7 @@ function navWrite(replace){if(_navPop)return;try{history[replace?'replaceState':
 function navBoot(force){const cur=history.state;if(!force&&cur&&cur.triton&&!cur.sentinel)return;try{history.replaceState(Object.assign(navSnap(),{sentinel:true}),'',navUrl());history.pushState(navSnap(),'',navUrl())}catch(e){}}
 function applyNav(s){if(s.screen==='auth'&&st.user){navWrite(true);return}
  if(st.coach&&typeof s.coachSelf==='boolean')st.coachSelf=s.coachSelf;
- const ct=['team','sec','req','lib','events','chat'],at=['today','plan','sec','chat','prog'];
+ const ct=['feed','team','sec','req','lib','events','chat'],at=['feed','today','plan','sec','chat','prog'];
  if(s.tab==='food'){s=Object.assign({},s,{tab:'plan'});st.planSeg='food'}
  if(!isCoach()&&s.tab==='team'){s=Object.assign({},s,{tab:'sec'});if(!s.sec)s.sec='club'}
  if(s.tab){if(isCoach()){if(ct.includes(s.tab))st.ctab=s.tab}else if(at.includes(s.tab))st.tab=s.tab}

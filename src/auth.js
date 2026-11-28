@@ -64,7 +64,7 @@ async function startSession(session){
  if(st.me.status==='blocked'&&!st.coach){st._authMsg='Доступ до команди закрито адміністратором.';await sb.auth.signOut();return}
  if(!st.coach&&!st.me.onboarded){startOnb();return}
  if(!st.coach&&st.me.status!=='active'){st.screen='wait';render();if(typeof navWrite==='function')navWrite(true);waitPoll();if(typeof maybeOfferInstall==='function')setTimeout(maybeOfferInstall,500);return}
- st.screen='app';if(st.coach)st.ctab='team';render();subscribeLive();
+ st.screen='app';if(st.coach)st.ctab='team';else st.tab='feed';render();subscribeLive();
  if(typeof navBoot==='function')navBoot();
  if(location.hash==='#recovery')openSheet('password');
  else if(typeof pushConsumeHash==='function')pushConsumeHash();
@@ -78,7 +78,7 @@ async function waitCheck(btn,quiet){try{const r=D(await sb.from('profiles').sele
  if(r&&r.status==='active'){clearInterval(_wt);st._justApproved=true;const {data}=await sb.auth.getSession();st.user=null;await startSession(data.session);return}
  if(r&&r.status==='blocked'){clearInterval(_wt);await sb.auth.signOut();location.reload();return}
  if(!quiet)toast('Поки що очікуємо підтвердження тренера','info')}catch(e){if(!quiet)toast('Немає звʼязку. Спробуйте пізніше','info')}}
-function onTab(t){}
+function onTab(t){if(t==='feed'&&typeof feedOnTab==='function')feedOnTab()}
 let _live=null;
 function subscribeLive(){if(_live)return;
  _live=sb.channel('live').on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications',filter:'user_id=eq.'+st.user.id},p=>{st.notifs.unshift(p.new);render();toast(p.new.title,'bell')})

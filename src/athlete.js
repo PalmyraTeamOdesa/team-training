@@ -105,7 +105,7 @@ async function saveLog(btn){const L=st._log;if($('#lnote'))L.note=$('#lnote').va
   const dup=st.posts.find(p=>p.author_id===st.me.id&&p.board_post_id&&p.sport===row.sport&&iso(new Date(p.created_at))===row.day);
   if(dup&&L.share){L.share=false;toast('Це тренування вже є у стрічці з дошки секції','info')}
   if(L.share&&st.me.status==='active'){let photo_path=null;if(L.photo){photo_path=st.me.id+'/'+Date.now()+'.jpg';D(await sb.storage.from('photos').upload(photo_path,L.photo,{contentType:L.photo.type||'image/jpeg'}))}
-   const stats=st.me.hide?[]:postStats(row);const post=D(await sb.from('posts').insert({kind:'workout',sport:row.sport,title:row.title,body:row.note,stats,photo_path}).select('*, post_likes(user_id), post_comments(id,author_id,body,created_at)').single());
+   const stats=st.me.hide?[]:postStats(row);const post=D(await sb.from('posts').insert({kind:'workout',sport:row.sport,title:row.title,body:row.note,stats,photo_path,log_id:saved.id}).select('*, post_likes(user_id), post_comments(id,author_id,body,created_at)').single());
    st.posts.unshift(post);if(photo_path)signPhotos()}
   st._log=null;closeAll();render();toast('Чудово! Тренування зараховано');checkNewAch();
  })}
