@@ -53,7 +53,8 @@ SHEETS.priv=()=>({title:'Приватність',body:`<div class="stack"><div c
 async function togglePriv(btn){await busy(btn,async()=>{me().hide=!me().hide;await saveMe();renderSheet();toast(me().hide?'Цифри приховано':'Цифри видно команді')})}
 /* ---------- INSTALL TO HOME SCREEN ---------- */
 const INST_KEY='triton_inst_hide',INST_DAYS=7;
-function instStandalone(){return !!(window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches||window.matchMedia('(display-mode: minimal-ui)').matches||navigator.standalone)}
+function instIsApk(){try{if(/^android-app:\/\//.test(document.referrer||''))sessionStorage.setItem('triton_apk','1');return sessionStorage.getItem('triton_apk')==='1'}catch(e){return /^android-app:\/\//.test(document.referrer||'')}}
+function instStandalone(){return !!(instIsApk()||window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches||window.matchMedia('(display-mode: minimal-ui)').matches||navigator.standalone)}
 function instIsIpad(){const ua=navigator.userAgent||'';return /iPad/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
 function instBrowser(){
  const ua=navigator.userAgent||'';
@@ -72,7 +73,7 @@ function instInfo(){
  const inApp=/FBAN|FBAV|FB_IAB|Instagram|Line\/|Twitter|TikTok|Snapchat|Telegram|; wv\)|WebView|GSA\//i.test(ua)||(android&&/\bwv\b/.test(ua));
  const iosSafari=iOS&&/Safari/i.test(ua)&&/Version\//i.test(ua)&&!/CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo|YaBrowser|EdgA/i.test(ua)&&!/Instagram|FBAN|FBAV|Line\/|Telegram|Twitter/i.test(ua);
  const browser=instBrowser();
- return {iOS,iPad,android,inApp,iosSafari,browser,standalone:instStandalone(),canPrompt:!!window._installEvt};
+ return {iOS,iPad,android,inApp,iosSafari,browser,standalone:instStandalone(),apk:instIsApk(),canApk:!!(android&&!iOS&&!inApp&&!instStandalone()),canPrompt:!!window._installEvt};
 }
 function instAppBase(){
  try{const p=location.pathname.replace(/\/index\.html$/,'');
@@ -89,7 +90,8 @@ function instMountBanner(){if(!instShouldBanner()){const b=$('#instbar');if(b)b.
 function instBannerHtml(){
  if(!instShouldBanner())return '';
  const i=instInfo();let title,sub,action,label;
- if(i.canPrompt){title='Встановити на головний екран';sub='Ярлик відкриє стрічку, як застосунок';action='instInstall(this)';label='Встановити'}
+ if(i.canApk){title='Додаток TRITON для Android';sub='Іконка на головному екрані, відкриває стрічку';action="openSheet('phome')";label='Встановити'}
+ else if(i.canPrompt){title='Встановити на головний екран';sub='Ярлик відкриє стрічку, як застосунок';action='instInstall(this)';label='Встановити'}
  else if(i.iOS&&!i.iosSafari){title='Спочатку відкрийте в Safari';sub='Тут не вийде додати на екран Додому';action='instOpenSafari()';label='Відкрити в Safari'}
  else if(i.iOS){title='На екран Додому';sub='Safari → Поділитися → На екран Додому';action="openSheet('phome')";label='Показати як'}
  else if(i.inApp){title='Спочатку відкрийте в браузері';sub='У цій програмі ярлик не додається';action="openSheet('phome')";label='Як відкрити'}
@@ -97,7 +99,7 @@ function instBannerHtml(){
  else {title='Встановити на головний екран';sub='Додайте ярлик, щоб відкривати стрічку';action="openSheet('phome')";label='Як додати'}
  return `<div class="instbar" id="instbar" role="region" aria-label="Встановити на головний екран"><span class="instico">${ic('phone',20)}</span><div class="grow"><div class="t14 w6">${title}</div><div class="t12 sec ell">${sub}</div></div><button class="btn sm p instcta" onclick="${action}">${label}</button><button class="ib instx" onclick="instDismiss()" aria-label="Закрити">${ic('x',18)}</button></div>`;
 }
-function instMenuRow(){if(instStandalone())return null;const i=instInfo();const sub=i.canPrompt?'Одним натисканням додасте ярлик':i.iOS&&!i.iosSafari?'Спочатку відкрийте в Safari':i.iOS?'Поділитися → На екран Додому':i.inApp?'Спочатку відкрийте в браузері':i.browser==='samsung'?'Меню → Додати сторінку до → Головний екран':'Додати ярлик на екран телефону';return ['phone','Встановити на головний екран',sub,i.canPrompt?'inst':'phome']}
+function instMenuRow(){if(instStandalone())return null;const i=instInfo();if(i.canApk)return ['phone','Завантажити додаток (APK)','Іконка на головному екрані, як у магазині','phome'];const sub=i.canPrompt?'Одним натисканням додасте ярлик':i.iOS&&!i.iosSafari?'Спочатку відкрийте в Safari':i.iOS?'Поділитися → На екран Додому':i.inApp?'Спочатку відкрийте в браузері':i.browser==='samsung'?'Меню → Додати сторінку до → Головний екран':'Додати ярлик на екран телефону';return ['phone','Встановити на головний екран',sub,i.canPrompt?'inst':'phome']}
 async function instInstall(btn){
  const ev=window._installEvt;
  if(!ev||typeof ev.prompt!=='function'){openSheet('phome');return}
@@ -187,7 +189,10 @@ SHEETS.phome=()=>{
  if(instStandalone())return {title:'На екрані Додому',body:`<div class="stack"><div class="card s8 center" style="padding:24px 16px">${ic('check',28)}<div class="t16" style="margin-top:8px">Уже встановлено</div><div class="t14 sec">Ви відкрили TRITON як застосунок.</div></div></div>`};
  const i=instInfo();const logo=window.__LOGO?`<img class="logoimg" src="icons/logo-256.png" alt="" width="64" height="64" style="width:64px;height:64px">`:`<div class="logo" style="width:64px;height:64px;font-size:28px">T</div>`;
  let body=`<div class="stack"><div class="center s8">${logo}<div class="t16">TRITON Team на екрані Додому</div></div>`;
- if(i.canPrompt)body+=`<button class="btn p" id="inst-prompt-btn" onclick="instInstall(this)">${ic('phone',20)} Встановити на головний екран</button><div class="t14 sec">Ярлик відкриє ту саму стрічку, без рядка браузера. Якщо системне вікно не з’явилось — додайте вручну:</div>${instStepsAndroid()}`;
+ if(i.canApk)body+=`<div class="card s8"><div class="t16">Додаток для Android</div><div class="t14 sec">Іконка TRITON з’явиться на головному екрані, а оновлення приходитимуть самі.</div><a class="btn p" id="inst-apk-btn" href="${APK_URL}" download="triton.apk" rel="noopener" style="text-decoration:none">${ic('download',20)} Завантажити додаток (APK)</a><div class="t12 ter">Android може спитати дозвіл: дозвольте встановлення з цього джерела (браузера), коли з’явиться запит, і відкрийте завантажений файл.</div></div>`;
+ if(i.canApk&&i.canPrompt)body+=`<div class="t14 sec center">Або без додатка — лише ярлик:</div><button class="btn s" id="inst-prompt-btn" onclick="instInstall(this)">${ic('phone',20)} Додати ярлик на головний екран</button>${instStepsAndroid()}`;
+ else if(i.canApk&&!i.inApp&&!i.iOS&&i.android)body+=`<div class="t14 sec center">Або без додатка — лише ярлик:</div>${instStepsAndroid()}`;
+ else if(i.canPrompt)body+=`<button class="btn p" id="inst-prompt-btn" onclick="instInstall(this)">${ic('phone',20)} Встановити на головний екран</button><div class="t14 sec">Ярлик відкриє ту саму стрічку, без рядка браузера. Якщо системне вікно не з’явилось — додайте вручну:</div>${instStepsAndroid()}`;
  else if(i.iOS&&!i.iosSafari)body+=`<div class="card s8"><div class="t16">Спочатку відкрийте в браузері — у Safari</div><div class="t14 sec">Telegram, Instagram, Chrome та інші програми на iPhone не вміють додавати на екран Додому. Відкрийте це посилання в Safari, далі Поділитися → «На екран Додому».</div></div>
   <button class="btn p" onclick="instOpenSafari()">${ic('link',20)} Відкрити в Safari</button>
   <button class="btn s" onclick="instCopySafari()">${ic('copy',20)} Скопіювати посилання</button>

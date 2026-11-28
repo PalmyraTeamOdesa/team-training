@@ -1,0 +1,55 @@
+{
+  "packageId": "ua.triton.team",
+  "host": "palmyrateamodesa.github.io",
+  "name": "TRITON Team",
+  "launcherName": "TRITON",
+  "display": "standalone",
+  "themeColor": "#0E1116",
+  "themeColorDark": "#0E1116",
+  "navigationColor": "#0E1116",
+  "navigationColorDark": "#0E1116",
+  "navigationDividerColor": "#0E1116",
+  "navigationDividerColorDark": "#0E1116",
+  "backgroundColor": "#0E1116",
+  "enableNotifications": true,
+  "startUrl": "/team-training/?src=home",
+  "iconUrl": "https://palmyrateamodesa.github.io/team-training/icons/icon-512.png",
+  "maskableIconUrl": "https://palmyrateamodesa.github.io/team-training/icons/maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "/workspace/team-training-secrets/triton-release.keystore",
+    "alias": "triton"
+  },
+  "appVersionCode": 1,
+  "appVersion": "1.0.0",
+  "shortcuts": [
+    {
+      "name": "Стрічка",
+      "shortName": "Стрічка",
+      "url": "/team-training/?go=feed",
+      "chosenIconUrl": "https://palmyrateamodesa.github.io/team-training/icons/icon-192.png"
+    },
+    {
+      "name": "Тренування",
+      "shortName": "Сьогодні",
+      "url": "/team-training/?go=today",
+      "chosenIconUrl": "https://palmyrateamodesa.github.io/team-training/icons/icon-192.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://palmyrateamodesa.github.io/team-training/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {"enabled": false},
+  "enableSiteSettingsShortcut": false,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://palmyrateamodesa.github.io/team-training/",
+  "minSdkVersion": 24,
+  "orientation": "portrait",
+  "fingerprints": [
+    {"name": "release", "value": "F2:09:8B:C2:4C:3D:37:79:C5:F3:0F:51:E3:1A:A1:39:23:73:CA:7F:0E:1E:B1:DB:9B:8A:EC:73:D2:F6:AC:52"}
+  ],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": []
+}
