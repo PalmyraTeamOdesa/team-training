@@ -466,3 +466,12 @@ input[type=range]{accent-color:var(--acc);min-height:32px;height:32px;touch-acti
 .fd-dots span{width:8px;height:8px;border-radius:4px;background:var(--s3);transition:width .2s,background .2s}
 .fd-dots span.on{width:24px;background:var(--acc)}
 .fd-dots span.ok{background:var(--acc-soft)}
+
+/* offline mode (v22) */
+.offbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 16px 4px;padding:6px 6px 6px 10px;border-radius:12px;background:var(--s2);font-size:13px;flex-shrink:0;min-height:36px}
+.offbar.off{background:rgba(242,193,78,.13)}
+.offpill{color:var(--warn);font-weight:600;white-space:nowrap}
+.offq{border:0;background:var(--s3);color:var(--tx);border-radius:8px;height:26px;padding:0 10px;font:inherit;font-weight:600;white-space:nowrap}
+.offsend{border:0;background:var(--acc);color:#0B0F1A;border-radius:8px;height:26px;padding:0 10px;font:inherit;font-weight:600;white-space:nowrap}
+.offsend:disabled{opacity:.6}
+.offitem .c-bad{color:var(--bad)}

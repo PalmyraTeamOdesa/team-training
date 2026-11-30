@@ -1,4 +1,4 @@
-// offline shell cache; data always comes from Supabase (network)
+// offline shell cache; data comes from Supabase, the app keeps its own read cache + write queue in IndexedDB (src/offline.js)
 const CACHE = 'triton-v2-__BUILD__';
 const SHELL = ['./', 'index.html', 'style.css?v=__BUILD__', 'vendor.js?v=__BUILD__', 'app.js?v=__BUILD__', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-192.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png', 'leaflet/leaflet.js?v=1.9.4', 'leaflet/leaflet.css?v=1.9.4'].concat(__HAS_LOGO__ ? ['icons/logo-256.png'] : []);
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
@@ -57,4 +57,11 @@ self.addEventListener('notificationclick', (e) => {
     }
     await self.clients.openWindow(abs);
   })());
+});
+
+// Background Sync: the app registers 'triton-q' when it queues a write offline; when the browser sees a connection again
+// it wakes us and we ask the open app windows to send their queue (the queue needs the signed-in app, so it is sent from the page).
+self.addEventListener('sync', (e) => {
+  if (e.tag !== 'triton-q') return;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => cs.forEach((c) => { try { c.postMessage({ type: 'triton-flush' }); } catch (err) {} })));
 });
