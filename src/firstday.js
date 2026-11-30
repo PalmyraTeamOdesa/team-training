@@ -3,7 +3,7 @@ const FD_STEPS={inst:['phone','Встановити застосунок'],push:
 function fdKey(){return 'triton_fd_'+((st.me&&st.me.id)||'')}
 function fdRow(){return (st.me&&st.me.row)||{}}
 function fdDue(){return !!(st.me&&!st.coach&&st.me.status==='active'&&st.me.onboarded&&fdRow().onboarding_due&&!fdRow().onboarding_done_at)}
-function fdOpen(auto){
+function fwOpen(auto){
  const steps=['inst','push','strava','well'].filter(k=>!(k==='inst'&&typeof instStandalone==='function'&&instStandalone()));
  let i=0;try{const s=JSON.parse(localStorage.getItem(fdKey())||'null');if(s&&auto&&steps[s.i])i=s.i}catch(e){}
  st._fd={steps,i,auto:!!auto};
@@ -54,4 +54,4 @@ SHEETS.firstday=()=>{const f=st._fd;if(!f)return {title:'Перший день',
 function fdStepDone(k){if(k==='inst')return instStandalone();if(k==='push')return !!st.pushOn;if(k==='strava')return !!(st.strava&&st.strava.connected);if(k==='well')return !!(st.well&&st.well[dayIso(0,TODAY)]);return false}
 function fdAuto(){if(!fdDue()||st.screen!=='app'||st._fdShown)return;st._fdShown=true;
  const k=fdKey()+'_n';let n=0;try{n=+localStorage.getItem(k)||0;if(n>=3)return;localStorage.setItem(k,String(n+1))}catch(e){}
- fdOpen(true)}
+ fwOpen(true)}
