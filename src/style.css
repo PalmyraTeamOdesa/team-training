@@ -454,3 +454,10 @@ input[type=range]{accent-color:var(--acc);min-height:32px;height:32px;touch-acti
 .byline.card{padding:6px 8px 6px 16px}
 .byline .byv{font-size:16px;line-height:22px;flex:1}
 .byline .byv b{font-weight:700}
+/* v21 «Навантаження секцій» */
+.slcard{display:flex;align-items:center;gap:12px;width:100%;padding:14px;border-radius:16px;border:1px solid rgba(124,149,255,.35);background:linear-gradient(135deg,rgba(124,149,255,.18),var(--s1));color:var(--tx);min-height:64px}
+.slsec{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--sc) 14%,var(--s1)),var(--s1));border:1px solid color-mix(in srgb,var(--sc) 30%,transparent)}
+.slhead{display:flex;align-items:center;gap:12px;background:none;border:0;color:var(--tx);padding:0;min-height:44px;width:100%}
+.slsec .tile .v{font-size:18px}
+.slath{align-items:flex-start}.slath .sd{margin-top:6px}
+.slath.slov{background:rgba(244,124,124,.07)}.slath.slun{background:rgba(242,193,78,.05)}

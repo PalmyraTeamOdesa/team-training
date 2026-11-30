@@ -38,6 +38,7 @@ function peopleView(){
  const F=[['all','Усі'],['coach','Тренери'],...SEC_ORDER.map(s=>[s,secInfo(s).name]),['pause','Пауза · '+paused]].concat(out?[['out','Виключені · '+out]]:[]);
  return `<div class="stack">${pend.length?`<button class="note" style="text-align:left;width:100%;border:0;color:inherit" onclick="go('req')">${ic('inbox',20)}<span>Нові заявки: <b style="color:var(--tx)">${pend.length}</b>${pend.some(r=>!r.onboarded)?' · є без анкети':''} · відкрити</span></button>`:''}
  <div class="grid3"><div class="tile"><div class="v">${act.length}</div><div class="l">людей</div></div><div class="tile"><div class="v">${coaches}</div><div class="l">тренерів</div></div><div class="tile"><div class="v ${paused?'c-warn':''}">${paused}</div><div class="l">на паузі</div></div></div>
+ ${typeof loadCard==='function'?loadCard():''}
  <input class="inp" id="pq" type="search" placeholder="Пошук за імʼям" autocomplete="off" value="${esc(st.pq)}" oninput="peopleSearch(this.value)">
  ${chipRow(F,st.pf,'peopleFilter',true)}
  <div id="plist">${peopleListHtml()}</div>

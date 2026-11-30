@@ -49,7 +49,7 @@ function secView(){
  if(!list.length&&!coachMode){st.sec='club';}
  const club=`<button class="chip ${st.sec==='club'||!st.sec?'on':''}" onclick="secPick('club')">${ic('users',16)} Клуб</button>`;
  const chips=club+list.map(id=>secChip(id,st.sec===id,'secPick')).join('');
- let h=`<div class="stack"><div class="chips scroll">${chips}</div>`;
+ let h=`<div class="stack">${typeof loadCard==='function'?loadCard():''}<div class="chips scroll">${chips}</div>`;
  if(st.sec==='club'||!st.sec){if(!list.length&&!coachMode)h+=`<div class="note">${ic('info',20)}<span>Оберіть секцію і натисніть «Записатися», щоб бачити дошку тренера.</span></div>`;return h+teamView()+'</div>'}
  const sec=st.sec,s=secInfo(sec),cc=canCoach(sec),mine=inSec(sec);
  const coaches=secCoachIds(sec);
