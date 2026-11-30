@@ -34,8 +34,7 @@ function todayView(){
  const wl=st.well[tIso];
  if(wl&&st.ready&&st.ready.day===tIso)h+=readyCard();
  h+=typeof aiTodayCard==='function'?aiTodayCard():'';
- if(!wl){const q=st.wellStep<3?WQ[st.wellStep]:WQ4;h+=`<div class="card"><div class="between"><div class="over">Самопочуття · ${st.wellStep+1}/4</div><span class="t12 ter">план підлаштується</span></div><div class="q" style="margin-top:8px">${q[0]}</div>
-  <div class="wl">${q[1].map((o,k)=>`<button onclick="wellAns(${k})">${o}</button>`).join('')}</div></div>`}
+ if(!wl)h+=wellQHtml();
  if(note&&note.k==='well'&&!(st.ready&&st.ready.day===tIso))h+=`<div class="note warn">${ic('info',20)}<span>${note.t}</span></div>`;
  if(d.rest)h+=`<div class="card"><div class="row12"><span class="ico a">${ic('moon',20)}</span><div><div class="t16">День відпочинку</div><div class="t14 sec">Сон, вода і легка прогулянка</div></div></div></div>`;
  else{
@@ -57,6 +56,8 @@ function todayView(){
  ${li({left:`<span class="ico">${ic('upload',20)}</span>`,t:'Імпорт тренувань',s:'Файли .fit, .gpx, .tcx з годинника, Zwift, Strava… можна кілька',on:"pickActivityFile()"})}
  ${li({left:`<span class="ico">${ic('plus',20)}</span>`,t:'Додати тренування поза планом',s:'Запишіть те, чого не було в плані',on:"openExtraLog()"})}</div>`;
  return h+'</div>'}
+function wellQHtml(){const q=st.wellStep<3?WQ[st.wellStep]:WQ4;return `<div class="card"><div class="between"><div class="over">Самопочуття · ${st.wellStep+1}/4</div><span class="t12 ter">план підлаштується</span></div><div class="q" style="margin-top:8px">${q[0]}</div>
+  <div class="wl">${q[1].map((o,k)=>`<button onclick="wellAns(${k})">${o}</button>`).join('')}</div></div>`}
 async function wellAns(k){st.wellAns.push(k);if(st.wellStep<3){st.wellStep++;render();return}
  const a=st.wellAns;st.wellStep=0;st.wellAns=[];const row={athlete_id:st.me.id,day:dayIso(0,TODAY),sleep:a[0],energy:a[1],legs:a[2],pain:a[3]};
  try{D(await sb.from('wellness').upsert(row,{onConflict:'athlete_id,day'}));st.well[row.day]=row;

@@ -10,6 +10,7 @@ SHEETS.profile=()=>{const p=me();const coach=isCoach();
   ['gym','Інвентар',p.equip.length+' позицій','pequip'],
   ['clock','Мій час і можливості','Дні, години, вид активності','schedule'],
   ['bell','Нагадування','Тренування о '+p.remind,'premind'],
+  ['spark','Перший день','Застосунок, сповіщення, Strava, самопочуття','firstday','fdOpen()'],
   ['link','Імпорт тренувань','Файли з годинника, Zwift, Strava · автосинхронізація Strava','pconn'],
   ['eyeoff','Приватність',p.hide?'Цифри приховані':'Цифри видно команді','priv'],
   ['download','Експорт даних','JSON з усіма вашими даними','pexport'],

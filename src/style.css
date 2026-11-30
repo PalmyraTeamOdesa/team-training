@@ -461,3 +461,8 @@ input[type=range]{accent-color:var(--acc);min-height:32px;height:32px;touch-acti
 .slsec .tile .v{font-size:18px}
 .slath{align-items:flex-start}.slath .sd{margin-top:6px}
 .slath.slov{background:rgba(244,124,124,.07)}.slath.slun{background:rgba(242,193,78,.05)}
+/* v20 «Перший день» wizard */
+.fd-dots{display:flex;gap:6px;justify-content:center;padding:4px 0}
+.fd-dots span{width:8px;height:8px;border-radius:4px;background:var(--s3);transition:width .2s,background .2s}
+.fd-dots span.on{width:24px;background:var(--acc)}
+.fd-dots span.ok{background:var(--acc-soft)}

@@ -99,7 +99,8 @@ async function startSession(session){
  else if(typeof pushConsumeHash==='function')pushConsumeHash();
  if(typeof impBootActions==='function')setTimeout(impBootActions,300);
  if(st._justApproved)st._justApproved=false;
- if(typeof maybeOfferInstall==='function')setTimeout(maybeOfferInstall,400);
+ if(typeof fdDue==='function'&&fdDue())setTimeout(fdAuto,700);
+ else if(typeof maybeOfferInstall==='function')setTimeout(maybeOfferInstall,400);
 }
 function waitView(){return `<main><div class="stack" style="padding-top:72px;text-align:center">${inAppHintHtml()}<div class="okcircle" style="margin:0 auto">${ic('clock',28)}</div><div class="t28">Заявку надіслано</div><div class="t14 sec">Тренер ще не підтвердив вашу участь. Поки що в застосунку нічого не відкрито: після підтвердження зʼявляться ваш план і команда.</div><button class="btn s" onclick="waitCheck(this)">Перевірити статус</button><button class="btn t" onclick="logout()">Вийти</button></div></main>`}
 let _wt=null;function waitPoll(){clearInterval(_wt);_wt=setInterval(()=>{if(st.screen!=='wait'){clearInterval(_wt);return}waitCheck(null,true)},30000)}
