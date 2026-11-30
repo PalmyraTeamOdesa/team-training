@@ -449,3 +449,8 @@ input[type=range]{accent-color:var(--acc);min-height:32px;height:32px;touch-acti
 .fdrop.sm{padding:16px}
 .ftags{display:flex;flex-wrap:wrap;gap:6px}
 .ftags span{font-size:12px;line-height:16px;padding:3px 8px;border-radius:10px;background:var(--s2);color:var(--tx2)}
+/* v19 yearly bike km */
+.byline{display:flex;align-items:center;gap:10px;min-height:44px}
+.byline.card{padding:6px 8px 6px 16px}
+.byline .byv{font-size:16px;line-height:22px;flex:1}
+.byline .byv b{font-weight:700}
