@@ -134,7 +134,7 @@ async function saveLog(btn){const L=st._log;if($('#lnote'))L.note=$('#lnote').va
   st._log=null;closeAll();render();toast('Чудово! Тренування зараховано');checkNewAch();
  })}
 function postStats(r){const s=[[fmtMin(r.duration_min),'час']];if(r.distance)s.push([r.sport==='swim'?fmtNum(r.distance)+' м':String(r.distance).replace('.',',')+' км','дистанція']);
- if(r.sport==='bike'&&(r.np||r.avg_power))s.push([(r.np||r.avg_power)+' Вт',r.np?'NP':'потужність']);else if(r.pace_sec)s.push([nfFmtTime(r.pace_sec)+(r.sport==='swim'?'/100м':'/км'),'темп']);else if(r.avg_hr)s.push([r.avg_hr+'','пульс']);return s}
+ if(r.sport==='bike'&&(r.np||r.avg_power))s.push([(r.np||r.avg_power)+' Вт',r.np?'NP':'потужність']);else if(r.pace_sec)s.push([nfFmtTime(r.pace_sec)+(r.sport==='swim'?'/100м':'/км'),'темп']);else if(r.sport==='bike'&&r.distance&&(r.moving_sec||r.duration_min))s.push([(r.distance/((r.moving_sec||r.duration_min*60)/3600)).toFixed(1).replace('.',',')+' км/год','швидкість']);else if(r.avg_hr)s.push([r.avg_hr+'','пульс']);return s}
 async function deleteLog(btn,id){const l=(st.logs||[]).find(x=>x.id===id)||(typeof _logv!=='undefined'&&_logv[id]);if(!l)return;
  const msg=l.status==='skipped'?'Скасувати цей пропуск?':'Видалити тренування «'+(l.title||SPORT[l.sport].n)+'»? Його не буде в щоденнику і в стрічці.';
  if(!confirm(msg))return;

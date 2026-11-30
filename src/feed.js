@@ -22,7 +22,7 @@ function fdKm(x){if(!(+x.distance>0))return null;const km=x.sport==='swim'?x.dis
 function fdDur(m){m=Math.round(+m||0);if(!m)return null;if(m<60)return m+' хв';return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')}
 function fdMs(s){s=Math.round(+s||0);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 function fdHms(s){s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')}
-function fdSpeed(x){if(!(+x.distance>0)||!(+x.duration_min>0)||x.sport==='swim')return null;const v=+x.distance/(x.duration_min/60);return v.toFixed(1).replace('.',',')}
+function fdSpeed(x){if(x.details&&+x.details.avg_speed>0&&x.sport!=='swim')return (+x.details.avg_speed).toFixed(1).replace('.',',');const sec=+x.moving_sec||(+x.duration_min||0)*60;if(!(+x.distance>0)||!(sec>0)||x.sport==='swim')return null;const v=+x.distance/(sec/3600);return v.toFixed(1).replace('.',',')}
 function fdSecName(x){const secs=x.secs||[];const pick=secs.find(id=>(secInfo(id).sport||id)===x.sport)||secs[0];if(pick)return secInfo(pick).name||'';const m=memberById(x.author);return m&&m.is_coach?'Тренер':(m&&m.group_name)||''}
 function fdStats(x){const s=[];const add=(v,l)=>{if(v!=null&&v!=='')s.push([v,l])};
  if(!x.full){add(fdDur(x.duration_min),'Час');return s}
@@ -31,6 +31,7 @@ function fdStats(x){const s=[];const add=(v,l)=>{if(v!=null&&v!=='')s.push([v,l]
  if(x.sport==='bike'){if(x.np||x.avg_power)add((x.np||x.avg_power)+' Вт',x.np?'NP':'Потужність');else add(fdSpeed(x),'км/год')}
  else if(x.pace_sec)add(fdMs(x.pace_sec),x.sport==='swim'?'Темп /100 м':'Темп /км');
  if(x.sport!=='swim'&&x.elevation_m)add(x.elevation_m+' м','Набір');else if(x.avg_hr&&s.length<4)add(x.avg_hr+'','Пульс');
+ if(s.length<4&&x.sport==='bike'&&(x.np||x.avg_power)&&fdSpeed(x))add(fdSpeed(x),'км/год');if(s.length<4&&x.avg_hr&&!s.some(z=>z[1]==='Пульс'))add(x.avg_hr+'','Пульс');
  return s.slice(0,4)}
 
 /* ---------- data ---------- */
@@ -92,6 +93,7 @@ function fdHead(x,right){return `<div class="fhead"><button class="fav" onclick=
 function fdCard(x){if(x.type==='post')return fdPostCard(x);const S=fdStats(x);
  return `<div class="card fcard tapc" onclick="fdOpen('log',${x.id})">${fdHead(x,fdSportIco(x.sport))}
   <div class="t16 w6 ftitle">${esc(x.title||(SPORT[x.sport]||{}).n||'Тренування')}</div>
+  ${x.full&&typeof actTags==='function'&&actTags(x).length?`<div class="ftags">${actTags(x).slice(0,4).map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}
   <div class="fbody"><div class="fstats">${S.map(s=>`<div><div class="t14 w7 num">${esc(s[0])}</div><div class="t11 ter">${esc(s[1])}</div></div>`).join('')}</div>${fdThumb(x)}</div>
   ${!x.full?`<div class="row t12 ter">${ic('eyeoff',14)} Цифри приховані налаштуваннями приватності</div>`:''}
   ${x.caption?`<div class="t14 sec fcap">${esc(x.caption)}</div>`:''}
@@ -135,12 +137,15 @@ function fdProfile(uid){if(!uid)return;openSheet('fprof',uid)}
 /* ---------- workout detail ---------- */
 async function fdLoadLog(id){if(_flogQ[id])return;_flogQ[id]=1;try{const r=D(await sb.rpc('feed_log',{p_id:id}));FLOG[id]=r||{missing:true};if(r)fdSign([r])}catch(e){console.warn(e);FLOG[id]={missing:true,err:true}}finally{_flogQ[id]=0;renderSheet()}}
 function fdSrcBadge(d){if(d.source==='strava')return `<span class="fsrc strava">Strava ${ic('check',14)}${d.started_at?' '+hhmm(d.started_at):''}</span>`;if(d.source==='file')return `<span class="fsrc">${ic('upload',14)} Файл</span>`;if(d.source==='board')return `<span class="fsrc">${ic('target',14)} Дошка</span>`;return `<span class="fsrc">${ic('edit',14)} Вручну</span>`}
-function fdDetailStats(d){const s=[];const add=(v,l)=>{if(v!=null&&v!==''&&s.length<8)s.push([v,l])};if(!d.full){add(fdDur(d.duration_min),'Час');return s}
- add(fdKm(d),'Дистанція');add(fdDur(d.duration_min),'Час руху');if(d.sport!=='swim'&&d.elevation_m)add(d.elevation_m+' м','Набір висоти');
+function fdDetailStats(d){const s=[];const add=(v,l)=>{if(v!=null&&v!==''&&s.length<16)s.push([v,l])};if(!d.full){add(fdDur(d.duration_min),'Час');return s}
+ add(fdKm(d),'Дистанція');add(d.moving_sec?fdHms(d.moving_sec):fdDur(d.duration_min),'Час руху');if(d.sport!=='swim'&&d.elevation_m)add(d.elevation_m+' м','Набір висоти');
  if(d.sport==='bike'){if(d.np)add(d.np+' Вт','Потужність NP');else if(d.avg_power)add(d.avg_power+' Вт','Потужність сер.');add(fdSpeed(d),'Швидкість, км/год')}
  else if(d.pace_sec)add(fdMs(d.pace_sec)+(d.sport==='swim'?' /100 м':' /км'),'Темп');
  if(d.avg_hr)add(d.avg_hr+(d.max_hr?'–'+d.max_hr:''),d.max_hr?'Пульс сер./макс':'Пульс сер.');
  if(d.cadence)add(d.cadence+'',d.sport==='run'?'Каденс, кр/хв':'Каденс, об/хв');if(d.max_power)add(d.max_power+' Вт','Макс. потужність');
+ if(d.max_speed)add(String(d.max_speed).replace('.',',')+' км/год','Макс. швидкість');if(d.sport==='bike'&&d.np&&d.avg_power)add(d.avg_power+' Вт','Потужність сер.');
+ {const x=d.details||{};if(x.max_cadence)add(x.max_cadence+'','Макс. каденс');if(x.kj)add(x.kj+' кДж','Робота');if(x.steps)add(fmtNum(x.steps),'Кроки');if(x.strokes)add(x.strokes+'','Гребків');if(x.swolf)add(x.swolf+'','SWOLF')}
+ if(d.temp_c!=null&&typeof actTemp==='function')add(actTemp(d.temp_c),'Температура');if(d.rpe)add(d.rpe+' / 10','RPE');
  if(d.kcal)add(d.kcal+'','ккал');if(d.tss)add('TSS '+d.tss,'Навантаження');return s}
 /* charts: ~300-point series; x = distance (default) or time; touch/mouse scrub shows values in all charts + a dot on the map */
 function fdSeries(d){const S=d.streams;if(!S||!Array.isArray(S.t)||S.t.length<5)return [];const sp=d.sport;const out=[];const avg=a=>{const v=a.filter(x=>x>0);return v.length?Math.round(v.reduce((p,q)=>p+q,0)/v.length):0};
@@ -181,7 +186,7 @@ SHEETS.flog=id=>{const d=FLOG[id];if(!d){fdLoadLog(id);const x=fdFind('log',id);
   <div class="row" style="gap:8px">${ic((SPORT[d.sport]||SPORT.bike).i,20)}<div class="t20" style="min-width:0">${esc(d.title||'Тренування')}</div></div>
   ${r?`<div class="fmapw"><div id="fmap-slot" class="fmap" onclick="openSheet('fmap',${d.id})"></div>${fdElevSvg(d)}<button class="fmap-exp" onclick="openSheet('fmap',${d.id})" aria-label="Відкрити карту">${ic('expand',18)}</button></div>${!own&&!isCoach()&&d.route.o>0?`<div class="t11 ter" style="margin-top:-8px">${ic('lock',12)} Перші й останні 200 м маршруту приховані</div>`:''}`:''}
   ${!d.full?`<div class="card flat row t14 sec">${ic('eyeoff',18)} Спортсмен приховав цифри тренування</div>`:''}
-  <div class="fgrid">${fdDetailStats(d).map(s=>`<div class="fcell"><div class="t16 w7 num">${esc(s[0])}</div><div class="t11 ter">${esc(s[1])}</div></div>`).join('')}</div>
+  <div class="fgrid">${fdDetailStats(d).map(s=>`<div class="fcell"><div class="t16 w7 num">${esc(s[0])}</div><div class="t11 ter">${esc(s[1])}</div></div>`).join('')}</div>${d.full&&typeof actTags==='function'&&actTags(Object.assign({},d,{temp_c:null,rpe:null})).length?`<div class="ftags">${actTags(Object.assign({},d,{temp_c:null,rpe:null})).map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}
   ${d.full?fdChartsHtml(d):''}
   ${d.caption?`<div class="t14">${esc(d.caption)}</div>`:''}
   ${ph.length?`<div><div class="over" style="margin-bottom:8px">Фото</div><div class="fgal">${ph.map((p,i)=>`<button class="fgi" onclick="openSheet('fphoto',{p:${esc(JSON.stringify(ph))},i:${i}})">${PHOTO_URL[p]?`<img src="${esc(PHOTO_URL[p])}" alt="Фото ${i+1}" loading="lazy">`:''}</button>`).join('')}</div></div>`:''}

@@ -422,3 +422,30 @@ input[type=range]{accent-color:var(--acc);min-height:32px;height:32px;touch-acti
 .pwbox .inp{padding-right:48px}
 .pwtog{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:none;color:var(--tx2);display:grid;place-items:center;padding:0;cursor:pointer}
 .pwtog:focus-visible{outline:2px solid var(--acc);outline-offset:-2px;border-radius:10px}
+/* v18 manual activity form */
+.agrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.agrid>.af.wide{grid-column:1/-1}
+.af{display:flex;flex-direction:column;gap:6px;min-width:0}
+.af>label{font-size:12px;line-height:16px;color:var(--tx2);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.af .nf-inp{padding-left:12px}
+.ahms{display:flex;gap:8px}
+.ahms-b{flex:1;padding-right:10px}
+.ahms-b .nf-inp{text-align:right;padding:0 6px 0 8px}
+.af-sign{flex:none;margin-left:8px;min-width:36px;height:32px;border-radius:8px;border:1px solid var(--bd2);background:var(--s3);color:var(--tx);font-size:16px;font-weight:700}
+.asport{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.asport button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:64px;border-radius:14px;border:1px solid var(--bd2);background:var(--s2);color:var(--tx2);font-size:12px;font-weight:600;padding:6px 2px}
+.asport button.on{border-color:var(--acc);background:var(--acc-soft);color:var(--tx)}
+.arpe{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.arpe button{min-height:40px;border-radius:10px;border:1px solid var(--bd2);background:var(--s2);color:var(--tx2);font-weight:600;font-size:14px;padding:0}
+.arpe button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.afeel{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.afeel button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:58px;border-radius:12px;border:1px solid var(--bd2);background:var(--s2);color:var(--tx2);padding:4px 0}
+.afeel button span:first-child{font-size:22px;line-height:26px}
+.afeel button.on{border-color:var(--acc);background:var(--acc-soft);color:var(--tx)}
+.amore{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--bd2);background:none;color:var(--acc);font-weight:600;font-size:14px}
+.amore svg{transform:rotate(90deg);transition:transform .2s}
+.amore.on svg{transform:rotate(-90deg)}
+.amore-b{padding:2px 0}
+.fdrop.sm{padding:16px}
+.ftags{display:flex;flex-wrap:wrap;gap:6px}
+.ftags span{font-size:12px;line-height:16px;padding:3px 8px;border-radius:10px;background:var(--s2);color:var(--tx2)}
