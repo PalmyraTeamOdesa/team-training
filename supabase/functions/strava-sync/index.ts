@@ -70,6 +70,32 @@ function load(sport: string, durS: number, np: number, hr: number, p: Prof) {
   if (hr && lt) { const IF = Math.min(1.3, hr / lt); return { tss: Math.round(h * IF * IF * 100), IF: +IF.toFixed(2) }; }
   return { tss: Math.round((durS / 60) * 25 / 60 * 1.1), IF: null };
 }
+// Strava speeds are m/s; workout_logs.max_speed and details.avg_speed are km/h (migration 20261130120000).
+function kmh(ms: unknown) {
+  const v = Math.round((+ms || 0) * 3.6 * 10) / 10;
+  return v > 0 && v <= 200 ? v : null;
+}
+function bikeTypeOf(a: { sport_type?: string; type?: string; trainer?: boolean }) {
+  const t = String(a.sport_type || a.type || "");
+  if (a.trainer || t === "VirtualRide") return "trainer";
+  if (t === "MountainBikeRide" || t === "EMountainBikeRide") return "mtb";
+  if (t === "GravelRide") return "gravel";
+  if (t === "Ride" || t === "EBikeRide" || t === "Handcycle") return "road";
+  return null;
+}
+// deno-lint-ignore no-explicit-any
+function detailsOf(a: any, sport: string) {
+  const d: Record<string, unknown> = {};
+  const avg = sport !== "swim" ? kmh(a.average_speed) : null;
+  if (avg) d.avg_speed = avg;
+  if (sport === "bike") {
+    const bt = bikeTypeOf(a);
+    if (bt) d.bike_type = bt;
+    if (a.kilojoules) d.kj = Math.round(+a.kilojoules);
+  }
+  if (sport === "run" && a.trainer) d.surface = "treadmill";
+  return Object.keys(d).length ? d : null;
+}
 // deno-lint-ignore no-explicit-any
 function rowOf(a: any, uid: string, p: Prof) {
   const sport = sportOf(a.sport_type || a.type);
@@ -79,6 +105,7 @@ function rowOf(a: any, uid: string, p: Prof) {
   const np = a.device_watts ? Math.round(a.weighted_average_watts || 0) : 0;
   const L = load(sport, dur, np || (a.device_watts ? a.average_watts : 0), a.average_heartrate || 0, p);
   const pace = dist && (sport === "run" || sport === "swim") ? Math.round(sport === "run" ? dur / dist : dur / dist * 100) : null;
+  const temp = a.average_temp != null && isFinite(+a.average_temp) ? Math.max(-60, Math.min(60, Math.round(+a.average_temp * 10) / 10)) : null;
   return {
     athlete_id: uid, day: String(a.start_date_local || a.start_date).slice(0, 10), sport, title: String(a.name || "").slice(0, 120) || "Strava",
     status: "done", duration_min: Math.max(1, Math.min(1440, Math.round(dur / 60))), distance: dist,
@@ -91,6 +118,10 @@ function rowOf(a: any, uid: string, p: Prof) {
     device: a.device_name ? String(a.device_name).slice(0, 60) : "Strava", source: "strava",
     decoupling: a.__dec != null ? a.__dec : null,
     route_polyline: a.map?.summary_polyline || null,
+    moving_sec: dur ? Math.max(0, Math.min(86400, Math.round(dur))) : null,
+    max_speed: sport !== "swim" ? kmh(a.max_speed) : null,
+    temp_c: temp,
+    details: detailsOf(a, sport),
     ...(a.__streams ? { streams: a.__streams } : {}),
   };
 }
@@ -196,7 +227,9 @@ function isPlaceholder(l: any) {
   if (l.status === "skipped") return true;
   // the athlete already edited this row — never treat it as empty, even if they cleared numbers
   if (l.edited_by_user) return false;
-  return !(l.duration_min > 0) && !(+l.distance > 0) && !l.avg_power && !l.np && !l.avg_hr && !l.max_hr && !(l.tss > 0) && !(l.kcal > 0);
+  const det = l.details && typeof l.details === "object" ? Object.keys(l.details).length : 0;
+  return !(l.duration_min > 0) && !(+l.distance > 0) && !l.avg_power && !l.np && !l.avg_hr && !l.max_hr && !(l.tss > 0) && !(l.kcal > 0)
+    && !(l.moving_sec > 0) && !(+l.max_speed > 0) && l.temp_c == null && !det;
 }
 // If we ever update an existing Strava row, copy only fields the athlete did not edit.
 // Current store() still skips updates of already-imported activities; this is the guard for any later upsert.
@@ -205,12 +238,15 @@ function mergeStrava(existing: any, incoming: any) {
   if (!existing?.edited_by_user) return incoming;
   const edited = new Set(existing.edited_fields || []);
   const out = { ...incoming };
-  for (const f of edited) if (f in existing) (out as any)[f] = existing[f];
+  // restore every field the athlete touched, including the v18 columns (moving_sec, max_speed, temp_c, details)
+  for (const f of edited) if (Object.prototype.hasOwnProperty.call(existing, f)) (out as any)[f] = existing[f];
   out.edited_by_user = true;
   out.edited_fields = existing.edited_fields;
   out.edited_at = existing.edited_at;
   return out;
 }
+// all user-editable workout_logs columns (trigger in 20261130120000) plus ids needed to match / fill
+const LOG_COLS = "id,day,sport,title,started_at,duration_min,distance,avg_power,np,max_power,avg_hr,max_hr,cadence,elevation_m,kcal,rpe,pace_sec,tss,note,status,skip_reason,moving_sec,max_speed,temp_c,details,external_id,file_path,source,workout_id,edited_by_user,edited_fields,edited_at";
 // local midnight..midnight of `day` in the client's timezone (IANA name, else fixed offset in minutes) as epoch seconds
 function tzOffsetMin(tz: string, atMs: number) {
   const f = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
@@ -248,7 +284,7 @@ async function store(db: SupabaseClient, uid: string, acts: any[], source: Sourc
   let imported = 0, skipped = 0, filled = 0, rateLimited = false;
   if (rows.length) {
     const days = [...new Set(rows.map((x) => x.r.day))].sort();
-    const { data: ex } = await db.from("workout_logs").select("id,day,sport,title,started_at,duration_min,distance,avg_power,np,avg_hr,max_hr,tss,kcal,external_id,file_path,source,workout_id,status,edited_by_user,edited_fields,edited_at").eq("athlete_id", uid).gte("day", days[0]).lte("day", days[days.length - 1]);
+    const { data: ex } = await db.from("workout_logs").select(LOG_COLS).eq("athlete_id", uid).gte("day", days[0]).lte("day", days[days.length - 1]);
     const have = ex || [];
     const { data: plans } = await db.from("plan_weeks").select("week_start,days").eq("athlete_id", uid).in("week_start", [...new Set(days.map((d) => weekStart(d).ws))]);
     for (const { a, r: r0 } of rows) {
@@ -277,9 +313,10 @@ async function store(db: SupabaseClient, uid: string, acts: any[], source: Sourc
       }
       if (ph) {
         // UPDATE only (no INSERT → no notification trigger); keeps id, workout_id/plan link, title, note, rpe
+        // mergeStrava preserves any fields the athlete already edited (incl. moving_sec / max_speed / temp_c / details)
         // deno-lint-ignore no-unused-vars
         const { athlete_id: _u, day: _d, ...rest } = r;
-        const patch = { ...rest, title: ph.title || r.title, workout_id: ph.workout_id || planW, skip_reason: null, status: "done" };
+        const patch = mergeStrava(ph, { ...rest, title: ph.title || r.title, workout_id: ph.workout_id || planW, skip_reason: null, status: "done" });
         const { data, error } = await db.from("workout_logs").update(patch).eq("id", ph.id).eq("athlete_id", uid).is("external_id", null).select("id");
         if (error) { console.error("fill", error.code); skipped++; note(a, "error", "db_error", null); continue; }
         if (data && data.length) { filled++; Object.assign(ph, { external_id: r.external_id, source: "strava", status: "done", duration_min: r.duration_min, started_at: r.started_at }); note(a, "imported", "filled_placeholder", ph.id); }
