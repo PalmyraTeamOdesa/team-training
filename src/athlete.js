@@ -44,7 +44,7 @@ function todayView(){
    h+=`<div class="card"><div class="success"><div class="okcircle">${ic('check',28)}</div><div class="t16">Тренування зараховано</div>${stravaTag(dl&&isStravaLog(dl)?dl:logsOn(dayIso(0,TODAY),pid).find(l=>l.status==='done'&&isStravaLog(l)),true)}<div class="t14 sec">Тренер побачить його у вашому звіті</div>
    <div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px">${dl?`<button class="btn s" style="width:auto" onclick="logOpen(${dl.id})">Переглянути</button><button class="btn s" style="width:auto" onclick="openEditLog(${dl.id})">Редагувати</button>`:''}<button class="btn t" style="width:auto" onclick="undoDay(this,0,${TODAY})">Скасувати</button></div></div></div>`}
   else if(sk)h+=`<div class="note">${ic('info',20)}<span>Пропущено: ${esc(sk)}. Тренер отримав сповіщення.</span></div><button class="btn t" style="align-self:center" onclick="undoDay(this,0,${TODAY})">Скасувати пропуск</button><button class="btn t" style="align-self:center" onclick="stravaDay(this,'${dayIso(0,TODAY)}')">${ic('download',18)} Підтягнути зі Strava</button>`;
-  else h+=`<button class="btn p" onclick="openLog(0,${TODAY})">${ic('check',20)} Виконано</button><button class="btn t" style="align-self:center" onclick="openSheet('skip',{wk:0,i:${TODAY}})">Пропустити</button>`;
+  else{const tw=d.items[0]&&itemW(d.items[0]);const isBike=tw&&tw.sport==='bike';h+=(isBike?`<button class="btn p" onclick="trOpen('${tw.id}',{pid:'${pid}',wk:0,i:${TODAY}})">${ic('play',18)} Почати тренування</button>`:'')+`<button class="btn ${isBike?'s':'p'}" onclick="openLog(0,${TODAY})">${ic('check',20)} Виконано</button><button class="btn t" style="align-self:center" onclick="openSheet('skip',{wk:0,i:${TODAY}})">Пропустити</button>`}
   h+='</div>';
  }
  const tr=days.filter(x=>!x.rest),dn=tr.filter(x=>isDone(pid,0,x.i)).length;
@@ -177,6 +177,7 @@ SHEETS.wk=a=>{
  let body=`<div class="stack"><div class="row" style="flex-wrap:wrap">${tag(SPORT[w.sport].n,'a')}${tag(catName(w.sport,w.cat))}${tag(LEVEL[w.level])}</div>
  <div class="grid3"><div class="tile"><div class="v">${w.dur}</div><div class="l">хвилин</div></div><div class="tile"><div class="v">${wTSS(w)}</div><div class="l">TSS</div></div><div class="tile"><div class="v">${wKcal(w,p)}</div><div class="l">ккал</div></div></div>
  <div>${wChart(w,80)}<div class="t12 ter" style="margin-top:8px">Пунктир: ${ftp&&w.sport==='bike'?'ваш FTP '+ftp+' Вт':'поріг (100%)'}</div></div>
+ ${w.sport==='bike'?`<button class="btn p tr-launch-btn" onclick="trOpen('${w.id}',${inPlan?`{pid:'${a.pid}',wk:${a.wk},i:${a.i}}`:'null'})">${ic('play',18)} Почати тренування</button>`:''}
  <div class="s8"><div class="over">Мета</div><div class="t14">${esc(w.goal)}</div></div>
  <div class="s8"><div class="over">Структура</div><div class="list">${segs.map(s=>`<div class="li" style="min-height:48px"><div class="grow"><div class="t14 w6">${s[0]}</div><div class="t12 sec">${s[1]}</div></div><div style="text-align:right"><div class="t14 num sec">${s[2]}</div>${s[3]?`<div class="t12 ter num">${s[3]}</div>`:''}</div></div>`).join('')}</div>${(w.sport==='bike'||w.sport==='run')?`<button class="btn t sm" style="margin-top:8px;width:auto" onclick="zonesOpen(${a.pid&&a.pid!==st.me.id?`'${a.pid}'`:''})">${hrModel(p.form,p.age).est?'Пульс оцінено з віку. Уточнити зони':'Мої зони'} ›</button>`:''}</div>
  ${w.sport==='bike'?`<div class="note">${ic('info',20)}<span>На звичайному станку тримайте вати передачею і каденсом 85–95 об/хв.</span></div>`:''}</div>`;
@@ -288,8 +289,9 @@ SHEETS.planDay=a=>{const pid=a.pid,wk=a.wk,i=a.i;const {days}=weekPlan(pid,wk);c
  if(d.rest)b+=`<div class="card"><div class="row12"><span class="ico a">${ic('moon',20)}</span><div><div class="t16">День відпочинку</div><div class="t14 sec">У плані тренера цього дня немає завдання</div></div></div></div>`;
  else b+=`<button class="card tapc" style="width:100%;text-align:left" onclick="openSheet('wk',{pid:'${pid}',wk:${wk},i:${i},j:0})"><div class="t12 ter">Завдання тренера</div><div class="t16" style="margin-top:4px">${esc(itemName(it))}</div><div class="t14 sec">${SPORT[it.sport].n} · ${fmtMin(dayMin(d))}</div></button>`;
  if(logs.length)b+=`<div class="over">Ваш результат</div><div class="list">${logs.map(l=>`<button class="li" onclick="logOpen(${l.id})">${sportIco(l.sport)}<div class="grow"><div class="t14 w6 ell">${esc(l.title||SPORT[l.sport].n)}</div><div class="t12 sec">${l.status==='skipped'?'пропуск'+(l.skip_reason?': '+esc(l.skip_reason):''):logMeta(l)}</div></div>${l.status==='done'?`<span class="c-ok">${ic('check',18)}</span>`:tag('пропуск','warn')}</button>`).join('')}</div>`;
+ if(!d.rest&&w&&w.sport==='bike')b+=`<button class="btn p tr-launch-btn" onclick="trOpen('${w.id}',{pid:'${pid}',wk:${wk},i:${i}})">${ic('play',18)} Почати тренування</button>`;
  if(mine){const acts=[];
-  if(!future&&!done&&!sk&&!d.rest)acts.push(`<button class="btn p" onclick="openLog(${wk},${i})">${ic('check',20)} Виконано</button>`);
+  if(!future&&!done&&!sk&&!d.rest)acts.push(`<button class="btn ${w&&w.sport==='bike'?'s':'p'}" onclick="openLog(${wk},${i})">${ic('check',20)} Виконано</button>`);
   if(!done&&!sk&&!d.rest)acts.push(`<button class="btn t" onclick="openSheet('skip',{wk:${wk},i:${i}})">Пропустити</button>`);
   if(!future&&!d.rest)acts.push(`<button class="btn s" onclick="openMoveDay(${wk},${i})">Перенести виконання</button>`);
   if(!future)acts.push(`<button class="btn s" onclick="openExtraLog('${iso_}')">${ic('plus',20)} Записати ще тренування</button>`);
@@ -321,7 +323,7 @@ function pickSp(v){st._pickSp=v;renderSheet()}
 function libBody(){
  const sp=st.libSport;const cats=[['all','Усі']].concat(CATS[sp]);const list=LIB.filter(w=>w.sport===sp&&(st.libCat==='all'||w.cat===st.libCat));
  return `<div class="stack">${seg(Object.keys(SPORT).map(k=>[k,SPORT[k].n]),sp,'libSp')}${chipRow(cats,st.libCat,'libCat',true)}
- <div class="t12 ter">${list.length} тренувань${sp==='bike'?' · кожне можна експортувати в .zwo для Zwift':''}</div>
+ <div class="t12 ter">${list.length} тренувань${sp==='bike'?' · можна запустити на велостанку або експортувати в .zwo':''}</div>
  <div class="list">${list.map(w=>`<button class="li" onclick="openSheet('wk',{id:'${w.id}'})"><div class="grow"><div class="t16 ell">${esc(w.name)}</div><div class="t12 sec ell">${fmtMin(w.dur)} · ${LEVEL[w.level]} · ${esc(w.goal)}</div></div><div style="width:72px;flex-shrink:0">${wChart(w,28)}</div></button>`).join('')}</div></div>`}
 function libSp(v){st.libSport=v;st.libCat='all';render();renderSheet()}
 function libCat(v){st.libCat=v;render();renderSheet()}
